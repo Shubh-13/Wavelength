@@ -1,0 +1,377 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import Dial from '@/components/Dial.vue'
+import Leaderboard from '@/components/Leaderboard.vue'
+import QuestionEditor from '@/components/QuestionEditor.vue'
+import { useGameStore } from '@/stores/game'
+import type { Phase, Pole } from '@/types'
+
+const route = useRoute()
+const game = useGameStore()
+const { view, privateTarget, connected, connecting } = storeToRefs(game)
+
+const draft = ref<Pole[]>([])
+const dirty = ref(false)
+const localError = ref<string | null>(null)
+const copied = ref(false)
+let copyTimer = 0
+
+const codeParam = computed(() => {
+  const value = route.params.code
+  return typeof value === 'string' ? value : ''
+})
+
+const phaseLabel: Record<Phase, string> = {
+  lobby: 'Lobby',
+  guessing: 'Guessing',
+  reveal: 'Reveal',
+  finished: 'Finished',
+}
+
+function copyQuestions(questions: Pole[]) {
+  return questions.map((question) => ({ left: question.left, right: question.right }))
+}
+
+watch(
+  () => view.value?.questions,
+  () => {
+    const current = view.value
+    if (!current || dirty.value) return
+    draft.value = copyQuestions(current.questions)
+  },
+  { deep: true, immediate: true },
+)
+
+watch(
+  () => view.value?.phase,
+  (phase, previous) => {
+    if (phase === 'lobby' && previous && previous !== 'lobby') {
+      dirty.value = false
+      localError.value = null
+      const current = view.value
+      if (current) draft.value = copyQuestions(current.questions)
+    }
+  },
+)
+
+const canDrag = computed(() => {
+  const current = view.value
+  if (!current) return false
+  return current.phase === 'guessing' && !current.you.isPsychic && !current.you.locked && !current.paused
+})
+
+const activeAngle = computed(() => {
+  const current = view.value
+  if (!current || current.phase !== 'guessing' || current.you.isPsychic) return null
+  return current.you.angle ?? 0.5
+})
+
+const wedgeTarget = computed(() => {
+  const current = view.value
+  if (!current) return null
+  if (current.phase === 'guessing' && current.you.isPsychic) return privateTarget.value
+  if (current.phase === 'reveal' || current.phase === 'finished') return current.target
+  return null
+})
+
+const markers = computed(() => {
+  const current = view.value
+  if (!current?.needles) return []
+  if (current.phase !== 'reveal' && current.phase !== 'finished') return []
+  return current.needles.flatMap((needle) =>
+    needle.angle == null
+      ? []
+      : [{ seatId: needle.seatId, angle: needle.angle, self: needle.seatId === current.you.seatId }],
+  )
+})
+
+const roundRows = computed(() => {
+  const current = view.value
+  if (!current) return []
+  const rows = current.needles
+    ? current.needles.map((needle) => ({
+        seatId: needle.seatId,
+        name: needle.name,
+        points: needle.points,
+      }))
+    : current.players.map((player) => ({
+        seatId: player.seatId,
+        name: player.name,
+        points: player.roundPoints ?? 0,
+      }))
+  return [...rows].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+})
+
+const lockedNames = computed(() =>
+  (view.value?.players ?? []).filter((player) => player.locked).map((player) => player.name),
+)
+
+const questionCount = computed(() => view.value?.questions.length ?? 0)
+
+function onDraft(questions: Pole[]) {
+  draft.value = questions
+  dirty.value = true
+  localError.value = null
+}
+
+function saveQuestions() {
+  const current = view.value
+  if (!current?.you.isAdmin) return
+  const questions = draft.value.map((question) => ({
+    left: question.left.trim(),
+    right: question.right.trim(),
+  }))
+  if (questions.some((question) => question.left === '' || question.right === '')) {
+    localError.value = 'Every question needs a left and a right pole.'
+    return
+  }
+  localError.value = null
+  dirty.value = false
+  draft.value = questions
+  game.updateRoomQuestions(questions)
+}
+
+function onRoundCount(event: Event) {
+  const current = view.value
+  const target = event.target
+  if (!current || !(target instanceof HTMLInputElement)) return
+  const max = current.questions.length
+  const parsed = Number.parseInt(target.value, 10)
+  if (!Number.isFinite(parsed) || max < 1) {
+    target.value = String(current.roundCount)
+    return
+  }
+  const count = Math.min(max, Math.max(1, parsed))
+  target.value = String(count)
+  if (count !== current.roundCount) game.setRoundCount(count)
+}
+
+async function copyCode() {
+  const current = view.value
+  if (!current) return
+  try {
+    await navigator.clipboard.writeText(current.code)
+    copied.value = true
+    window.clearTimeout(copyTimer)
+    copyTimer = window.setTimeout(() => {
+      copied.value = false
+    }, 1600)
+  } catch {
+    localError.value = 'Could not copy the room code.'
+  }
+}
+
+function pointsClass(points: number) {
+  if (points === 4) return 'text-gold'
+  if (points === 3) return 'text-orange'
+  if (points === 2) return 'text-coral'
+  return 'text-taupe'
+}
+</script>
+
+<template>
+  <div class="flex flex-1 flex-col">
+  <div v-if="view" class="grid flex-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <section class="min-w-0 px-5 py-6 sm:px-8">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-cream/10 pb-5">
+        <div>
+          <RouterLink to="/" class="font-serif text-3xl text-cream">Wavelength</RouterLink>
+          <p class="mt-2 font-serif text-5xl tracking-[0.28em]">{{ view.code }}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-sm tracking-[0.22em] text-taupe uppercase">{{ phaseLabel[view.phase] }}</p>
+          <p v-if="view.phase !== 'lobby'" class="mt-1 text-cream-dim">
+            Round {{ view.roundNumber }} of {{ view.roundCount }}
+          </p>
+          <button type="button" class="mt-2 text-sm text-gold underline decoration-gold/40" @click="copyCode">
+            {{ copied ? 'Copied' : 'Copy code' }}
+          </button>
+          <p v-if="!connected" class="mt-1 text-sm text-gold">Reconnecting…</p>
+        </div>
+      </header>
+
+      <div v-if="view.phase === 'lobby'" class="mt-8 grid gap-8">
+        <div>
+          <h1 class="font-serif text-4xl">In the room</h1>
+          <ul class="mt-4 flex flex-wrap gap-2">
+            <li
+              v-for="player in view.players"
+              :key="player.seatId"
+              class="rounded-full border border-cream/15 px-3 py-1"
+              :class="player.connected ? 'text-cream' : 'text-cream/40'"
+            >
+              <span class="font-serif text-lg">{{ player.name }}</span>
+              <span v-if="player.isAdmin" class="ml-2 text-xs tracking-wide text-gold uppercase">Host</span>
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="view.you.isAdmin" class="rounded-2xl border border-cream/10 bg-panel p-5">
+          <h2 class="font-serif text-3xl">This game</h2>
+          <p class="mt-2 max-w-xl text-sm text-cream-dim">
+            Edits here are for this game only. The question library is left unchanged.
+          </p>
+          <label class="mt-4 block max-w-xs">
+            <span class="mb-2 block text-sm tracking-wide text-taupe uppercase">Rounds</span>
+            <input
+              type="number"
+              :min="1"
+              :max="Math.max(questionCount, 1)"
+              :value="view.roundCount"
+              :disabled="questionCount < 1"
+              class="w-full rounded-lg border border-cream/15 bg-ink px-3 py-2 text-cream"
+              @change="onRoundCount"
+            />
+          </label>
+          <div class="mt-5">
+            <QuestionEditor :questions="draft" @edit="onDraft" />
+          </div>
+          <p v-if="localError" class="mt-3 text-coral">{{ localError }}</p>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="rounded-full border border-cream/20 px-5 py-2.5 text-cream disabled:opacity-40"
+              :disabled="!dirty"
+              @click="saveQuestions"
+            >
+              Save for this game
+            </button>
+            <button
+              type="button"
+              class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+              :disabled="dirty || questionCount < 1 || view.roundCount < 1 || view.roundCount > questionCount"
+              @click="game.startGame()"
+            >
+              Start
+            </button>
+          </div>
+        </div>
+
+        <div v-else class="rounded-2xl border border-cream/10 bg-panel p-5">
+          <h2 class="font-serif text-3xl">Waiting for the host to start</h2>
+          <p class="mt-2 text-cream-dim">{{ view.roundCount }} rounds queued.</p>
+          <div class="mt-5">
+            <QuestionEditor :questions="view.questions" readonly />
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="mt-6">
+        <div class="mb-4 space-y-2">
+          <p
+            v-if="view.paused && view.phase === 'guessing'"
+            class="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 font-serif text-2xl text-gold"
+          >
+            Waiting for the Psychic to reconnect
+          </p>
+          <p v-if="view.phase === 'finished'" class="font-serif text-5xl">The match is over</p>
+          <template v-if="view.phase === 'guessing'">
+            <p v-if="view.you.isPsychic" class="font-serif text-3xl text-cream">
+              You are the Psychic. Say your clue on the call.
+            </p>
+            <div v-else>
+              <p class="font-serif text-3xl">Psychic: {{ view.psychicName || '—' }}</p>
+              <p class="mt-1 text-lg text-cream-dim">Listen on the call</p>
+            </div>
+          </template>
+        </div>
+
+        <div :class="view.paused && view.phase === 'guessing' ? 'opacity-70' : ''">
+          <Dial
+            :left="view.question?.left ?? ''"
+            :right="view.question?.right ?? ''"
+            :target="wedgeTarget"
+            :active-angle="activeAngle"
+            :can-drag="canDrag"
+            :markers="markers"
+            :class="canDrag ? '' : 'pointer-events-none'"
+            @move="game.setNeedle"
+          />
+        </div>
+
+        <div v-if="view.phase === 'guessing'" class="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-3 text-center">
+          <button
+            v-if="!view.you.isPsychic"
+            type="button"
+            class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+            :disabled="!canDrag"
+            @click="game.lockGuess()"
+          >
+            {{ view.you.locked ? 'Locked' : 'Lock in' }}
+          </button>
+          <button
+            v-if="view.you.isAdmin"
+            type="button"
+            class="rounded-full border border-cream/25 px-5 py-2.5 text-cream"
+            @click="game.endRound()"
+          >
+            End round
+          </button>
+          <p v-if="canDrag" class="text-cream-dim">Drag your needle, then lock it in.</p>
+          <p v-else-if="view.you.locked" class="text-cream-dim">Your needle is locked.</p>
+          <p v-if="lockedNames.length" class="w-full text-center text-sm text-taupe">
+            Locked in: {{ lockedNames.join(', ') }}
+          </p>
+        </div>
+
+        <div v-if="view.phase === 'reveal' || view.phase === 'finished'" class="mx-auto mt-6 max-w-xl">
+          <h2 class="font-serif text-3xl">This round</h2>
+          <ul class="mt-3 divide-y divide-cream/10">
+            <li
+              v-for="row in roundRows"
+              :key="row.seatId"
+              class="flex items-baseline justify-between gap-4 py-2"
+            >
+              <span class="truncate font-serif text-2xl">{{ row.name }}</span>
+              <span class="text-2xl tabular-nums" :class="pointsClass(row.points)">{{ row.points }}</span>
+            </li>
+          </ul>
+          <p class="mt-3 flex flex-wrap gap-4 text-sm">
+            <span class="text-gold">4 gold</span>
+            <span class="text-orange">3 orange</span>
+            <span class="text-coral">2 coral</span>
+          </p>
+          <div class="mt-5">
+            <button
+              v-if="view.phase === 'reveal' && view.you.isAdmin"
+              type="button"
+              class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink"
+              @click="game.nextRound()"
+            >
+              Next round
+            </button>
+            <button
+              v-if="view.phase === 'finished' && view.you.isAdmin"
+              type="button"
+              class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink"
+              @click="game.returnToLobby()"
+            >
+              Back to lobby
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <Leaderboard :players="view.players" :you-id="view.you.seatId" :phase="view.phase" />
+  </div>
+
+  <main v-else class="flex flex-1 flex-col items-center justify-center px-6 text-center">
+    <p class="font-serif text-5xl tracking-[0.2em]">{{ codeParam }}</p>
+    <p v-if="connecting" class="mt-4 text-lg text-cream-dim">Connecting…</p>
+    <template v-else>
+      <p class="mt-4 max-w-md text-lg text-cream-dim">
+        Join from the home screen so the room knows your name.
+      </p>
+      <RouterLink
+        :to="{ name: 'home', query: codeParam ? { code: codeParam } : {} }"
+        class="mt-6 rounded-full bg-cream px-5 py-2.5 font-medium text-ink"
+      >
+        Go to home
+      </RouterLink>
+    </template>
+  </main>
+  </div>
+</template>

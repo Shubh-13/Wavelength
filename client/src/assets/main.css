@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+  --color-ink: #1c1915;
+  --color-panel: #262219;
+  --color-cream: #f4efe6;
+  --color-cream-dim: #d9d0c1;
+  --color-gold: #e2b340;
+  --color-orange: #e07a3d;
+  --color-coral: #d4534a;
+  --color-taupe: #a89880;
+  --color-brass: #c6a15a;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #1c1915;
+  color: #f4efe6;
+  font-family: var(--font-sans);
+  color-scheme: dark;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #e2b340;
+  outline-offset: 2px;
+}
