@@ -48,6 +48,14 @@ const clueSeconds = computed(() => {
   return Math.max(0, Math.ceil((deadline - now.value) / 1000))
 })
 
+const clueClock = computed(() => {
+  const seconds = clueSeconds.value
+  if (seconds == null) return null
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  return `${minutes}:${rest.toString().padStart(2, '0')}`
+})
+
 function sendClue() {
   const text = clueDraft.value.trim()
   if (!text) {
@@ -221,6 +229,18 @@ function pointsClass(points: number) {
         </div>
       </header>
 
+      <div
+        v-if="view.phase === 'clue' && clueClock"
+        class="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-gold/50 bg-gold/10 px-5 py-4"
+      >
+        <div>
+          <p class="text-sm tracking-[0.22em] text-gold uppercase">Clue clock</p>
+          <p v-if="view.you.isPsychic" class="mt-1 text-cream-dim">Write your clue before this hits zero.</p>
+          <p v-else class="mt-1 text-cream-dim">{{ view.psychicName || 'The Psychic' }} is writing a clue.</p>
+        </div>
+        <p class="font-serif text-6xl leading-none tabular-nums text-gold">{{ clueClock }}</p>
+      </div>
+
       <div v-if="view.phase === 'lobby'" class="mt-8 grid gap-8">
         <div>
           <h1 class="font-serif text-4xl">In the room</h1>
@@ -281,9 +301,6 @@ function pointsClass(points: number) {
         <div v-else class="rounded-2xl border border-cream/10 bg-panel p-5">
           <h2 class="font-serif text-3xl">Waiting for the host to start</h2>
           <p class="mt-2 text-cream-dim">{{ view.roundCount }} rounds queued.</p>
-          <div class="mt-5">
-            <QuestionEditor :questions="view.questions" readonly />
-          </div>
         </div>
       </div>
 
@@ -304,7 +321,6 @@ function pointsClass(points: number) {
               <p class="font-serif text-3xl">Psychic: {{ view.psychicName || '—' }}</p>
               <p class="mt-1 text-lg text-cream-dim">Writing a clue</p>
             </div>
-            <p v-if="clueSeconds != null" class="text-lg tabular-nums text-gold">{{ clueSeconds }}s</p>
             <form
               v-if="view.you.isPsychic && !view.paused"
               class="mx-auto mt-3 flex max-w-xl gap-2"

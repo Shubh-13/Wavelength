@@ -198,6 +198,39 @@ func TestRoundHidesTargetUntilEveryoneLocks(t *testing.T) {
 	}
 }
 
+func TestQuestionsHiddenFromGuests(t *testing.T) {
+	r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "Quiet", Right: "Loud"}}, func() float64 { return 0.5 })
+	ada := &nopConn{id: 1}
+	bea := &nopConn{id: 2}
+	adaID := submit(t, r, Command{Kind: KindJoin, Conn: ada, Name: "Ada", Admin: true}).SeatID
+	joined := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"})
+	host := viewOf(t, joined, adaID).View
+	guest := viewOf(t, joined, joined.SeatID).View
+	if len(host.Questions) != 2 || host.Questions[0].Left != "Hot" {
+		t.Fatalf("host questions = %+v", host.Questions)
+	}
+	if len(guest.Questions) != 0 {
+		t.Fatalf("guest questions = %+v", guest.Questions)
+	}
+
+	started := submit(t, r, Command{Kind: KindStart, Conn: ada})
+	psychic := viewOf(t, started, adaID).View
+	if psychic.ClueDeadline == nil {
+		t.Fatal("clue clock missing")
+	}
+	left := time.Until(time.UnixMilli(*psychic.ClueDeadline))
+	if left < 90*time.Second || left > 2*time.Minute+time.Second {
+		t.Fatalf("clue window = %s", left)
+	}
+	playing := viewOf(t, started, joined.SeatID).View
+	if len(playing.Questions) != 0 {
+		t.Fatalf("guest question list = %+v", playing.Questions)
+	}
+	if playing.Question == nil || playing.Question.Left != "Hot" {
+		t.Fatalf("current spectrum = %+v", playing.Question)
+	}
+}
+
 func TestNonAdminEndRoundRejected(t *testing.T) {
 	r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}}, func() float64 { return 0 })
 	ada := &nopConn{id: 1}

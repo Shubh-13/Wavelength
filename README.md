@@ -46,7 +46,7 @@ Screens, in the browser, with both processes running:
 1. Open Question sets. Create a set, add two pole pairs, save, and reload the page. The set should still be there.
 2. Host a room from that set. Join from a second browser session with a different name.
 3. In the lobby, both names show, the leaderboard is on the right, and the host can start.
-4. The Psychic sees the colored wedges and has 30 seconds to type a clue and press Enter. Everyone else sees who the Psychic is, not the wedges.
-5. After the clue is sent, or after the 30 seconds run out, the other players drag a needle and lock it. The host can end the round early. There is no timer on guessing.
+4. The Psychic sees the colored wedges and has two minutes to type a clue and press Enter. Everyone else sees who the Psychic is, not the wedges.
+5. After the clue is sent, or after the two minutes run out, the other players drag a needle and lock it. The host can end the round early. There is no timer on guessing.
 6. The reveal shows the clue, the wedges, every needle, and that round's points. The leaderboard updates.
 7. The host can start the next round. After the last round, the match is over, and only the host can return to the lobby.

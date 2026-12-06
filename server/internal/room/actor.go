@@ -20,7 +20,7 @@ const (
 	maxSeats           = 30
 	maxNameRunes       = 24
 	disconnectTimeout  = 8 * time.Second
-	clueTimeout        = 30 * time.Second
+	clueTimeout        = 2 * time.Minute
 	maxClueRunes       = 80
 	errAdminOnly       = "admin only"
 	errNotInRoom       = "not in this room"
@@ -820,8 +820,11 @@ func (r *Room) viewFor(s *seat) (View, *Private) {
 		private = &Private{Target: *r.target}
 	}
 
-	qs := make([]Question, len(r.questions))
-	copy(qs, r.questions)
+	qs := []Question{}
+	if s.admin {
+		qs = make([]Question, len(r.questions))
+		copy(qs, r.questions)
+	}
 	return View{
 		Code:          r.code,
 		Phase:         r.phase,
