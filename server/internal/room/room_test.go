@@ -231,6 +231,50 @@ func TestQuestionsHiddenFromGuests(t *testing.T) {
 	}
 }
 
+func TestTrialRoundUsesHostAndDoesNotScore(t *testing.T) {
+	r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "Quiet", Right: "Loud"}}, func() float64 { return 0.5 })
+	bea := &nopConn{id: 1}
+	ada := &nopConn{id: 2}
+	beaID := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"}).SeatID
+	adaID := submit(t, r, Command{Kind: KindJoin, Conn: ada, Name: "Ada", Admin: true}).SeatID
+	if res := r.Submit(context.Background(), Command{Kind: KindSetTrial, Conn: bea, Trial: true}); res.Err == nil {
+		t.Fatal("guest enabled the trial")
+	}
+	enabled := submit(t, r, Command{Kind: KindSetTrial, Conn: ada, Trial: true})
+	if !enabled.States[adaID].View.Trial || !enabled.States[beaID].View.Trial {
+		t.Fatal("trial setting was not shared")
+	}
+
+	started := submit(t, r, Command{Kind: KindStart, Conn: ada})
+	if !started.States[adaID].View.You.IsPsychic || started.States[beaID].View.You.IsPsychic {
+		t.Fatal("trial did not make the host the psychic")
+	}
+	if res := r.Submit(context.Background(), Command{Kind: KindSetTrial, Conn: ada, Trial: false}); res.Err == nil {
+		t.Fatal("trial changed after the game started")
+	}
+	giveClue(t, r, ada)
+	angle := 0.5
+	submit(t, r, Command{Kind: KindSetNeedle, Conn: bea, Angle: &angle})
+	revealed := submit(t, r, Command{Kind: KindLock, Conn: bea})
+	if revealed.States[beaID].View.Phase != PhaseReveal {
+		t.Fatalf("phase = %s", revealed.States[beaID].View.Phase)
+	}
+	if got := revealed.States[beaID].View.You; got.Total != 0 || got.RoundPoints == nil || *got.RoundPoints != 4 {
+		t.Fatalf("trial score = %+v", got)
+	}
+
+	next := submit(t, r, Command{Kind: KindNext, Conn: ada})
+	if next.States[beaID].View.RoundNumber != 2 || !next.States[beaID].View.You.IsPsychic {
+		t.Fatalf("round after trial = %+v", next.States[beaID].View)
+	}
+	giveClue(t, r, bea)
+	submit(t, r, Command{Kind: KindSetNeedle, Conn: ada, Angle: &angle})
+	scored := submit(t, r, Command{Kind: KindLock, Conn: ada})
+	if scored.States[adaID].View.You.Total != 4 || scored.States[beaID].View.You.Total != 0 {
+		t.Fatalf("scored totals ada=%d bea=%d", scored.States[adaID].View.You.Total, scored.States[beaID].View.You.Total)
+	}
+}
+
 func TestNonAdminEndRoundRejected(t *testing.T) {
 	r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}}, func() float64 { return 0 })
 	ada := &nopConn{id: 1}

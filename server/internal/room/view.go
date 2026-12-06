@@ -31,6 +31,7 @@ type View struct {
 	RoundCount     int        `json:"roundCount"`
 	RoundNumber    int        `json:"roundNumber"`
 	RoundCancelled bool       `json:"roundCancelled"`
+	Trial          bool       `json:"trial"`
 	Questions      []Question `json:"questions"`
 	Target         *float64   `json:"target"`
 	Needles        []Needle   `json:"needles"`

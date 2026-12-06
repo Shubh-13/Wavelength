@@ -57,6 +57,7 @@ const (
 	KindJoin Kind = iota + 1
 	KindRejoin
 	KindSetRoundCount
+	KindSetTrial
 	KindUpdateQuestions
 	KindStart
 	KindSetNeedle
@@ -79,6 +80,7 @@ type Command struct {
 	Name      string
 	SeatID    string
 	Count     int
+	Trial     bool
 	Angle     *float64
 	Questions []Question
 	Text      string
@@ -124,6 +126,7 @@ type Room struct {
 	roundCount     int
 	roundNumber    int
 	roundCancelled bool
+	trial          bool
 	target         *float64
 	clue           string
 	clueDeadline   time.Time
@@ -233,6 +236,8 @@ func (r *Room) applyClient(cmd Command) error {
 		return r.applyRejoin(cmd)
 	case KindSetRoundCount:
 		return r.applyRoundCount(cmd)
+	case KindSetTrial:
+		return r.applyTrial(cmd)
 	case KindUpdateQuestions:
 		return r.applyUpdateQuestions(cmd)
 	case KindStart:
@@ -377,6 +382,17 @@ func (r *Room) applyRoundCount(cmd Command) error {
 	return nil
 }
 
+func (r *Room) applyTrial(cmd Command) error {
+	if _, err := r.requireAdmin(cmd.Conn); err != nil {
+		return err
+	}
+	if r.phase != PhaseLobby {
+		return errors.New(errBadPhase)
+	}
+	r.trial = cmd.Trial
+	return nil
+}
+
 func (r *Room) applyUpdateQuestions(cmd Command) error {
 	if _, err := r.requireAdmin(cmd.Conn); err != nil {
 		return err
@@ -415,6 +431,14 @@ func (r *Room) applyStart(cmd Command) error {
 	r.roundNumber = 1
 	r.roundCancelled = false
 	r.psychicIdx = 0
+	if r.trial {
+		for i, s := range r.seats {
+			if s.admin {
+				r.psychicIdx = i
+				break
+			}
+		}
+	}
 	r.clearNeedles()
 	for _, s := range r.seats {
 		s.total = 0
@@ -611,7 +635,9 @@ func (r *Room) scoreRound() {
 		}
 		p := pts
 		s.roundPoints = &p
-		s.total += pts
+		if !(r.trial && r.roundNumber == 1) {
+			s.total += pts
+		}
 	}
 	r.paused = false
 	r.timerGen++
@@ -864,6 +890,7 @@ func (r *Room) viewFor(s *seat) (View, *Private) {
 		RoundCount:     r.roundCount,
 		RoundNumber:    r.roundNumber,
 		RoundCancelled: r.roundCancelled,
+		Trial:          r.trial,
 		Questions:      qs,
 		Target:         target,
 		Needles:        needles,

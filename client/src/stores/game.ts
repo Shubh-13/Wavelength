@@ -105,6 +105,10 @@ export const useGameStore = defineStore('game', () => {
     send({ type: 'set_round_count', count })
   }
 
+  function setTrial(trial: boolean) {
+    send({ type: 'set_trial', trial })
+  }
+
   function updateRoomQuestions(questions: Pole[]) {
     send({ type: 'update_room_questions', questions })
   }
@@ -172,6 +176,7 @@ export const useGameStore = defineStore('game', () => {
     createRoom,
     joinRoom,
     setRoundCount,
+    setTrial,
     updateRoomQuestions,
     startGame,
     submitClue,

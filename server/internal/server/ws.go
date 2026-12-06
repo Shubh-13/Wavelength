@@ -25,6 +25,7 @@ type clientMsg struct {
 	Code      string          `json:"code"`
 	SeatID    string          `json:"seatId"`
 	Count     *int            `json:"count"`
+	Trial     bool            `json:"trial"`
 	Angle     *float64        `json:"angle"`
 	Text      string          `json:"text"`
 	Questions []room.Question `json:"questions"`
@@ -194,6 +195,8 @@ func (m clientMsg) command() (room.Command, error) {
 			count = *m.Count
 		}
 		return room.Command{Kind: room.KindSetRoundCount, Count: count}, nil
+	case "set_trial":
+		return room.Command{Kind: room.KindSetTrial, Trial: m.Trial}, nil
 	case "update_room_questions":
 		if m.Questions == nil {
 			return room.Command{}, errors.New("questions are required")

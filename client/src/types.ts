@@ -57,6 +57,7 @@ export interface View {
   roundCount: number
   roundNumber: number
   roundCancelled: boolean
+  trial: boolean
   questions: Pole[]
   target: number | null
   needles: Needle[] | null
@@ -82,6 +83,7 @@ export type ClientCommand =
   | { type: 'join_room'; code: string; name: string }
   | { type: 'rejoin'; code: string; seatId: string }
   | { type: 'set_round_count'; count: number }
+  | { type: 'set_trial'; trial: boolean }
   | { type: 'update_room_questions'; questions: Pole[] }
   | { type: 'start_game' }
   | { type: 'submit_clue'; text: string }

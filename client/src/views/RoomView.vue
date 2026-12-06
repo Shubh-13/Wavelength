@@ -208,10 +208,16 @@ async function copyCode() {
   }
 }
 
+function onTrial(event: Event) {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement)) return
+  game.setTrial(target.checked)
+}
+
 function pointsClass(points: number) {
-  if (points === 4) return 'text-gold'
-  if (points === 3) return 'text-orange'
-  if (points === 2) return 'text-[#416f65]'
+  if (points === 4) return 'text-[#1f7a45]'
+  if (points === 3) return 'text-[#9a7420]'
+  if (points === 2) return 'text-[#c23b32]'
   return 'text-taupe'
 }
 </script>
@@ -228,7 +234,10 @@ function pointsClass(points: number) {
         </div>
         <div class="text-right">
           <p class="inline-block rounded-full bg-[#dcebe1] px-3 py-1 text-xs font-bold tracking-wider text-[#416f65] uppercase">{{ phaseLabel[view.phase] }}</p>
-          <p v-if="view.phase !== 'lobby'" class="mt-1 text-cream-dim">
+          <p v-if="view.phase !== 'lobby' && view.trial && view.roundNumber === 1" class="mt-1 text-cream-dim">
+            Trial round
+          </p>
+          <p v-else-if="view.phase !== 'lobby'" class="mt-1 text-cream-dim">
             Round {{ view.roundNumber }} of {{ view.roundCount }}
           </p>
           <button type="button" class="mt-2 block w-full text-right text-sm font-semibold text-[#416f65] underline decoration-[#8cb5a7]" @click="copyCode">
@@ -282,6 +291,20 @@ function pointsClass(points: number) {
               class="w-full rounded-xl border border-cream/25 bg-ink px-3 py-2 text-cream"
               @change="onRoundCount"
             />
+          </label>
+          <label class="mt-5 flex max-w-xl items-start gap-3">
+            <input
+              type="checkbox"
+              class="mt-1 h-4 w-4 accent-[#416f65]"
+              :checked="view.trial"
+              @change="onTrial"
+            />
+            <span>
+              <span class="block font-semibold text-cream">Trial round</span>
+              <span class="mt-1 block text-sm text-cream-dim">
+                You are the Psychic for the first round and can explain the rules. That round is not scored.
+              </span>
+            </span>
           </label>
           <details class="mt-6">
             <summary class="cursor-pointer font-serif text-xl font-extrabold">
@@ -423,6 +446,9 @@ function pointsClass(points: number) {
         <div v-if="!view.roundCancelled && (view.phase === 'reveal' || view.phase === 'finished')" class="game-card mx-auto mt-6 max-w-xl p-5 sm:p-6">
           <p class="eyebrow">The results are in</p>
           <h2 class="mt-1 font-serif text-3xl font-extrabold">This round</h2>
+          <p v-if="view.trial && view.roundNumber === 1" class="mt-2 text-cream-dim">
+            Trial round. These points are not added to the score.
+          </p>
           <ul class="mt-3 divide-y divide-cream/10">
             <li
               v-for="row in roundRows"

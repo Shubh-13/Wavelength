@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface Marker {
   seatId: string
@@ -26,7 +26,6 @@ const OUTER = 258
 const TRACK = 232
 
 const svgEl = ref<SVGSVGElement | null>(null)
-const patternId = useId()
 const dragging = ref(false)
 const dragAngle = ref<number | null>(null)
 
@@ -72,13 +71,13 @@ const wedges = computed(() => {
   const target = props.target
   if (target == null) return []
   const bands = [
-    { half: 0.18, color: '#79b5a7', pattern: `${patternId}-stripes` },
-    { half: 0.1, color: '#ec9375', pattern: `${patternId}-dots` },
-    { half: 0.04, color: '#f5cb5c', pattern: `${patternId}-crosses` },
+    { half: 0.18, color: '#e15b4c' },
+    { half: 0.1, color: '#f0c14a' },
+    { half: 0.04, color: '#2f9e5b' },
   ]
   return bands.flatMap((band) => {
     const d = pie(target - band.half, target + band.half, TRACK)
-    return d ? [{ d, color: band.color, pattern: band.pattern }] : []
+    return d ? [{ d, color: band.color }] : []
   })
 })
 
@@ -201,23 +200,9 @@ function onPointerUp(event: PointerEvent) {
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
     >
-      <defs>
-        <pattern :id="`${patternId}-stripes`" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="12" stroke="#244b45" stroke-width="2" opacity=".3" />
-        </pattern>
-        <pattern :id="`${patternId}-dots`" width="12" height="12" patternUnits="userSpaceOnUse">
-          <circle cx="6" cy="6" r="1.8" fill="#713b31" opacity=".45" />
-        </pattern>
-        <pattern :id="`${patternId}-crosses`" width="14" height="14" patternUnits="userSpaceOnUse">
-          <path d="M 4 7 H 10 M 7 4 V 10" stroke="#6b5422" stroke-width="1.5" opacity=".45" />
-        </pattern>
-      </defs>
       <path :d="face" fill="#f8efdc" />
       <path :d="track" fill="#d8e5d9" />
-      <template v-for="(wedge, index) in wedges" :key="index">
-        <path :d="wedge.d" :fill="wedge.color" />
-        <path :d="wedge.d" :fill="`url(#${wedge.pattern})`" />
-      </template>
+      <path v-for="(wedge, index) in wedges" :key="index" :d="wedge.d" :fill="wedge.color" />
       <path :d="rim" fill="none" stroke="#638d82" stroke-width="4" />
       <line
         :x1="point(0, OUTER).x"
@@ -287,9 +272,9 @@ function onPointerUp(event: PointerEvent) {
         <p class="max-w-[42%] break-words text-right text-lg leading-tight font-semibold text-cream sm:text-2xl">{{ right || '—' }}</p>
       </div>
       <div class="pointer-events-none absolute inset-x-0 bottom-1 flex items-center justify-center gap-2 text-xs font-semibold text-cream sm:bottom-2 sm:gap-3 sm:text-sm" aria-label="Score key">
-        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-two" aria-hidden="true"></span>2</span>
-        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-three" aria-hidden="true"></span>3</span>
         <span class="flex items-center gap-1"><span class="score-swatch score-swatch-four" aria-hidden="true"></span>4</span>
+        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-three" aria-hidden="true"></span>3</span>
+        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-two" aria-hidden="true"></span>2</span>
       </div>
       </div>
     </div>
@@ -305,13 +290,12 @@ function onPointerUp(event: PointerEvent) {
   border-radius: 0.3rem;
 }
 .score-swatch-two {
-  background: repeating-linear-gradient(45deg, transparent 0 4px, #244b4560 4px 5px), #79b5a7;
+  background: #e15b4c;
 }
 .score-swatch-three {
-  background: radial-gradient(circle, #713b3170 1.5px, transparent 2px) 0 0 / 6px 6px, #ec9375;
+  background: #f0c14a;
 }
 .score-swatch-four {
-  background: linear-gradient(#6b542270, #6b542270) center / 2px 6px no-repeat,
-    linear-gradient(#6b542270, #6b542270) center / 6px 2px no-repeat, #f5cb5c;
+  background: #2f9e5b;
 }
 </style>
