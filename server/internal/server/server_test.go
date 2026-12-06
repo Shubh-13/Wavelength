@@ -193,6 +193,9 @@ func TestWebSocketRound(t *testing.T) {
 	writeMsg(t, ctx, ada, map[string]any{"type": "start_game"})
 	psychic := readEnv(t, ctx, ada)
 	guesser := readEnv(t, ctx, bea)
+	if asMap(t, psychic["view"])["phase"] != "clue" {
+		t.Fatalf("start phase = %#v", asMap(t, psychic["view"])["phase"])
+	}
 	private := asMap(t, psychic["private"])
 	target := private["target"].(float64)
 	if asMap(t, psychic["view"])["target"] != nil {
@@ -202,6 +205,14 @@ func TestWebSocketRound(t *testing.T) {
 		t.Fatalf("guesser saw the target: %#v", guesser)
 	}
 	assertNoAngles(t, asMap(t, guesser["view"]))
+
+	writeMsg(t, ctx, ada, map[string]any{"type": "submit_clue", "text": "Coffee"})
+	if asMap(t, readEnv(t, ctx, ada)["view"])["clue"] != "Coffee" {
+		t.Fatal("psychic did not receive the clue")
+	}
+	if asMap(t, readEnv(t, ctx, bea)["view"])["clue"] != "Coffee" {
+		t.Fatal("guesser did not receive the clue")
+	}
 
 	writeMsg(t, ctx, bea, map[string]any{"type": "set_needle", "angle": target})
 	writeMsg(t, ctx, bea, map[string]any{"type": "lock_guess"})

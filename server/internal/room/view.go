@@ -5,6 +5,7 @@ package room
 // Phases of a room.
 const (
 	PhaseLobby    = "lobby"
+	PhaseClue     = "clue"
 	PhaseGuessing = "guessing"
 	PhaseReveal   = "reveal"
 	PhaseFinished = "finished"
@@ -32,6 +33,8 @@ type View struct {
 	Questions     []Question `json:"questions"`
 	Target        *float64   `json:"target"`
 	Needles       []Needle   `json:"needles"`
+	Clue          *string    `json:"clue"`
+	ClueDeadline  *int64     `json:"clueDeadline"`
 }
 
 // You is the recipient's own seat.

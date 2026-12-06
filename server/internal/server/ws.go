@@ -26,6 +26,7 @@ type clientMsg struct {
 	SeatID    string          `json:"seatId"`
 	Count     *int            `json:"count"`
 	Angle     *float64        `json:"angle"`
+	Text      string          `json:"text"`
 	Questions []room.Question `json:"questions"`
 }
 
@@ -200,6 +201,8 @@ func (m clientMsg) command() (room.Command, error) {
 		return room.Command{Kind: room.KindUpdateQuestions, Questions: m.Questions}, nil
 	case "start_game":
 		return room.Command{Kind: room.KindStart}, nil
+	case "submit_clue":
+		return room.Command{Kind: room.KindSubmitClue, Text: m.Text}, nil
 	case "set_needle":
 		return room.Command{Kind: room.KindSetNeedle, Angle: m.Angle}, nil
 	case "lock_guess":

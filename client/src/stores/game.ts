@@ -113,6 +113,10 @@ export const useGameStore = defineStore('game', () => {
     send({ type: 'start_game' })
   }
 
+  function submitClue(text: string) {
+    send({ type: 'submit_clue', text })
+  }
+
   function setNeedle(angle: number) {
     const current = view.value
     if (!current) return
@@ -166,6 +170,7 @@ export const useGameStore = defineStore('game', () => {
     setRoundCount,
     updateRoomQuestions,
     startGame,
+    submitClue,
     setNeedle,
     lockGuess,
     endRound,

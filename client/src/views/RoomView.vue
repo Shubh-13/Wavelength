@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Dial from '@/components/Dial.vue'
@@ -25,9 +25,37 @@ const codeParam = computed(() => {
 
 const phaseLabel: Record<Phase, string> = {
   lobby: 'Lobby',
+  clue: 'Clue',
   guessing: 'Guessing',
   reveal: 'Reveal',
   finished: 'Finished',
+}
+
+const clueDraft = ref('')
+const now = ref(Date.now())
+let clock = 0
+
+onMounted(() => {
+  clock = window.setInterval(() => {
+    now.value = Date.now()
+  }, 200)
+})
+onUnmounted(() => window.clearInterval(clock))
+
+const clueSeconds = computed(() => {
+  const deadline = view.value?.clueDeadline
+  if (deadline == null) return null
+  return Math.max(0, Math.ceil((deadline - now.value) / 1000))
+})
+
+function sendClue() {
+  const text = clueDraft.value.trim()
+  if (!text) {
+    localError.value = 'Enter a clue.'
+    return
+  }
+  localError.value = null
+  game.submitClue(text)
 }
 
 function copyQuestions(questions: Pole[]) {
@@ -47,6 +75,7 @@ watch(
 watch(
   () => view.value?.phase,
   (phase, previous) => {
+    if (phase === 'clue') clueDraft.value = ''
     if (phase === 'lobby' && previous && previous !== 'lobby') {
       dirty.value = false
       localError.value = null
@@ -71,7 +100,7 @@ const activeAngle = computed(() => {
 const wedgeTarget = computed(() => {
   const current = view.value
   if (!current) return null
-  if (current.phase === 'guessing' && current.you.isPsychic) return privateTarget.value
+  if ((current.phase === 'clue' || current.phase === 'guessing') && current.you.isPsychic) return privateTarget.value
   if (current.phase === 'reveal' || current.phase === 'finished') return current.target
   return null
 })
@@ -261,24 +290,52 @@ function pointsClass(points: number) {
       <div v-else class="mt-6">
         <div class="mb-4 space-y-2">
           <p
-            v-if="view.paused && view.phase === 'guessing'"
+            v-if="view.paused && (view.phase === 'guessing' || view.phase === 'clue')"
             class="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 font-serif text-2xl text-gold"
           >
             Waiting for the Psychic to reconnect
           </p>
           <p v-if="view.phase === 'finished'" class="font-serif text-5xl">The match is over</p>
-          <template v-if="view.phase === 'guessing'">
+          <template v-if="view.phase === 'clue'">
             <p v-if="view.you.isPsychic" class="font-serif text-3xl text-cream">
-              You are the Psychic. Say your clue on the call.
+              You are the Psychic. Type a clue and press Enter.
             </p>
             <div v-else>
               <p class="font-serif text-3xl">Psychic: {{ view.psychicName || '—' }}</p>
-              <p class="mt-1 text-lg text-cream-dim">Listen on the call</p>
+              <p class="mt-1 text-lg text-cream-dim">Writing a clue</p>
             </div>
+            <p v-if="clueSeconds != null" class="text-lg tabular-nums text-gold">{{ clueSeconds }}s</p>
+            <form
+              v-if="view.you.isPsychic && !view.paused"
+              class="mx-auto mt-3 flex max-w-xl gap-2"
+              @submit.prevent="sendClue"
+            >
+              <input
+                v-model="clueDraft"
+                maxlength="80"
+                class="min-w-0 flex-1 rounded-lg border border-cream/15 bg-ink px-4 py-3 text-lg text-cream"
+                placeholder="Your clue"
+                autofocus
+              />
+              <button type="submit" class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink">
+                Enter
+              </button>
+            </form>
+            <p v-if="localError && view.phase === 'clue'" class="text-coral">{{ localError }}</p>
+          </template>
+          <template v-if="view.phase === 'guessing' || view.phase === 'reveal' || view.phase === 'finished'">
+            <p v-if="view.phase === 'guessing' && view.you.isPsychic" class="font-serif text-3xl text-cream">
+              You are the Psychic.
+            </p>
+            <p v-else-if="view.phase === 'guessing'" class="font-serif text-3xl">
+              Psychic: {{ view.psychicName || '—' }}
+            </p>
+            <p v-if="view.clue" class="font-serif text-5xl text-cream">{{ view.clue }}</p>
+            <p v-else-if="view.phase === 'guessing'" class="text-lg text-cream-dim">No clue</p>
           </template>
         </div>
 
-        <div :class="view.paused && view.phase === 'guessing' ? 'opacity-70' : ''">
+        <div :class="view.paused && (view.phase === 'guessing' || view.phase === 'clue') ? 'opacity-70' : ''">
           <Dial
             :left="view.question?.left ?? ''"
             :right="view.question?.right ?? ''"

@@ -20,6 +20,8 @@ const (
 	maxSeats           = 30
 	maxNameRunes       = 24
 	disconnectTimeout  = 8 * time.Second
+	clueTimeout        = 30 * time.Second
+	maxClueRunes       = 80
 	errAdminOnly       = "admin only"
 	errNotInRoom       = "not in this room"
 	errBadPhase        = "not allowed in this phase"
@@ -43,6 +45,9 @@ const (
 	errNeedleFirst     = "set a needle before locking"
 	errAngleRequired   = "angle is required"
 	errRoomClosed      = "room closed"
+	errClueLength      = "clue must be between 1 and 80 characters"
+	errCluePole        = "clue cannot be either pole"
+	errNotPsychic      = "only the psychic can give the clue"
 )
 
 // Kind identifies a command applied by the room actor.
@@ -61,6 +66,8 @@ const (
 	KindReturnLobby
 	KindDisconnect
 	KindTimeout
+	KindClueTimeout
+	KindSubmitClue
 	KindSnapshot
 )
 
@@ -73,6 +80,7 @@ type Command struct {
 	Count     int
 	Angle     *float64
 	Questions []Question
+	Text      string
 	Admin     bool
 	Gen       uint64
 	resp      chan Result
@@ -115,6 +123,10 @@ type Room struct {
 	roundCount    int
 	roundNumber   int
 	target        *float64
+	clue          string
+	clueDeadline  time.Time
+	clueGen       uint64
+	clueLimit     time.Duration
 	timerGen      uint64
 	timeout       time.Duration
 	rng           func() float64
@@ -203,6 +215,8 @@ func (r *Room) apply(cmd Command) (error, bool) {
 		return r.applyDisconnect(cmd)
 	case KindTimeout:
 		return r.applyTimeout(cmd)
+	case KindClueTimeout:
+		return r.applyClueTimeout(cmd)
 	default:
 		err := r.applyClient(cmd)
 		return err, err == nil
@@ -221,6 +235,8 @@ func (r *Room) applyClient(cmd Command) error {
 		return r.applyUpdateQuestions(cmd)
 	case KindStart:
 		return r.applyStart(cmd)
+	case KindSubmitClue:
+		return r.applySubmitClue(cmd)
 	case KindSetNeedle:
 		return r.applySetNeedle(cmd)
 	case KindLock:
@@ -275,9 +291,12 @@ func (r *Room) applyRejoin(cmd Command) error {
 	}
 	s.conn = cmd.Conn
 	s.connected = true
-	if r.phase == PhaseGuessing && r.isPsychic(s) && r.paused {
+	if (r.phase == PhaseGuessing || r.phase == PhaseClue) && r.isPsychic(s) && r.paused {
 		r.paused = false
 		r.timerGen++
+		if r.phase == PhaseClue {
+			r.armClueTimer()
+		}
 	}
 	r.maybeAutoEnd()
 	return nil
@@ -290,8 +309,12 @@ func (r *Room) applyDisconnect(cmd Command) (error, bool) {
 	}
 	s.conn = nil
 	s.connected = false
-	if r.phase == PhaseGuessing && r.isPsychic(s) {
+	if (r.phase == PhaseGuessing || r.phase == PhaseClue) && r.isPsychic(s) {
 		r.paused = true
+		if r.phase == PhaseClue {
+			r.clueGen++
+			r.clueDeadline = time.Time{}
+		}
 		r.armTimer()
 	}
 	r.maybeAutoEnd()
@@ -299,7 +322,10 @@ func (r *Room) applyDisconnect(cmd Command) (error, bool) {
 }
 
 func (r *Room) applyTimeout(cmd Command) (error, bool) {
-	if cmd.Gen != r.timerGen || r.phase != PhaseGuessing || !r.paused {
+	if cmd.Gen != r.timerGen || !r.paused {
+		return nil, false
+	}
+	if r.phase != PhaseGuessing && r.phase != PhaseClue {
 		return nil, false
 	}
 	n := len(r.seats)
@@ -316,7 +342,19 @@ func (r *Room) applyTimeout(cmd Command) (error, bool) {
 	}
 	r.psychicIdx = next
 	r.clearNeedles()
+	if r.phase == PhaseClue {
+		r.openClue()
+		return nil, true
+	}
 	r.paused = false
+	return nil, true
+}
+
+func (r *Room) applyClueTimeout(cmd Command) (error, bool) {
+	if cmd.Gen != r.clueGen || r.phase != PhaseClue || r.paused {
+		return nil, false
+	}
+	r.openGuessing()
 	return nil, true
 }
 
@@ -377,9 +415,31 @@ func (r *Room) applyStart(cmd Command) error {
 		s.total = 0
 	}
 	r.target = r.rollTarget()
-	r.phase = PhaseGuessing
-	r.paused = false
 	r.timerGen++
+	r.openClue()
+	return nil
+}
+
+func (r *Room) applySubmitClue(cmd Command) error {
+	s := r.seatByConn(cmd.Conn)
+	if s == nil {
+		return errors.New(errNotInRoom)
+	}
+	if r.phase != PhaseClue {
+		return errors.New(errBadPhase)
+	}
+	if !r.isPsychic(s) {
+		return errors.New(errNotPsychic)
+	}
+	if r.paused {
+		return errors.New(errPaused)
+	}
+	text, err := normalizeClue(cmd.Text, r.currentQuestion())
+	if err != nil {
+		return err
+	}
+	r.clue = text
+	r.openGuessing()
 	return nil
 }
 
@@ -464,9 +524,8 @@ func (r *Room) applyNext(cmd Command) error {
 	}
 	r.clearNeedles()
 	r.target = r.rollTarget()
-	r.phase = PhaseGuessing
-	r.paused = false
 	r.timerGen++
+	r.openClue()
 	return nil
 }
 
@@ -480,6 +539,9 @@ func (r *Room) applyReturn(cmd Command) error {
 	r.phase = PhaseLobby
 	r.paused = false
 	r.timerGen++
+	r.clueGen++
+	r.clue = ""
+	r.clueDeadline = time.Time{}
 	r.roundNumber = 0
 	r.questionIndex = 0
 	r.psychicIdx = 0
@@ -557,6 +619,77 @@ func (r *Room) armTimer() {
 		case r.cmds <- Command{Kind: KindTimeout, Gen: gen}:
 		}
 	})
+}
+
+func (r *Room) openClue() {
+	r.phase = PhaseClue
+	r.clue = ""
+	r.paused = false
+	r.armClueTimer()
+}
+
+func (r *Room) openGuessing() {
+	r.phase = PhaseGuessing
+	r.clueGen++
+	r.clueDeadline = time.Time{}
+	r.paused = false
+}
+
+func (r *Room) armClueTimer() {
+	r.clueGen++
+	gen := r.clueGen
+	d := r.clueDelay()
+	r.clueDeadline = time.Now().Add(d)
+	time.AfterFunc(d, func() {
+		select {
+		case <-r.quit:
+		case r.cmds <- Command{Kind: KindClueTimeout, Gen: gen}:
+		}
+	})
+}
+
+func (r *Room) clueDelay() time.Duration {
+	if r.clueLimit > 0 {
+		return r.clueLimit
+	}
+	return clueTimeout
+}
+
+func (r *Room) currentQuestion() *Question {
+	if r.questionIndex < 0 || r.questionIndex >= len(r.questions) {
+		return nil
+	}
+	q := r.questions[r.questionIndex]
+	return &q
+}
+
+func (r *Room) publicClue() *string {
+	if r.phase == PhaseLobby || r.phase == PhaseClue {
+		return nil
+	}
+	s := r.clue
+	return &s
+}
+
+func (r *Room) publicDeadline() *int64 {
+	if r.phase != PhaseClue || r.paused || r.clueDeadline.IsZero() {
+		return nil
+	}
+	ms := r.clueDeadline.UnixMilli()
+	return &ms
+}
+
+func normalizeClue(text string, question *Question) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" || utf8.RuneCountInString(text) > maxClueRunes {
+		return "", errors.New(errClueLength)
+	}
+	if question != nil {
+		if strings.EqualFold(text, question.Left) || strings.EqualFold(text, question.Right) {
+			return "", errors.New(errCluePole)
+		}
+	}
+	return text, nil
 }
 
 func (r *Room) rollTarget() *float64 {
@@ -683,7 +816,7 @@ func (r *Room) viewFor(s *seat) (View, *Private) {
 	}
 
 	var private *Private
-	if r.phase == PhaseGuessing && psychic && r.target != nil {
+	if (r.phase == PhaseGuessing || r.phase == PhaseClue) && psychic && r.target != nil {
 		private = &Private{Target: *r.target}
 	}
 
@@ -704,6 +837,8 @@ func (r *Room) viewFor(s *seat) (View, *Private) {
 		Questions:     qs,
 		Target:        target,
 		Needles:       needles,
+		Clue:          r.publicClue(),
+		ClueDeadline:  r.publicDeadline(),
 	}, private
 }
 

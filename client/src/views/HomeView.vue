@@ -91,7 +91,7 @@ function onCode(event: Event) {
     <div class="mt-16 max-w-2xl">
       <h1 class="font-serif text-6xl leading-none text-cream sm:text-7xl">Wavelength</h1>
       <p class="mt-4 max-w-md text-lg text-cream-dim">
-        An icebreaker for the call. The clue is spoken, not typed.
+        One player gives a clue. Everyone else finds where it sits.
       </p>
     </div>
 

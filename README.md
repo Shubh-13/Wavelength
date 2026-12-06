@@ -1,8 +1,6 @@
 # Wavelength
 
-Office icebreaker. One player sees a hidden target on a spectrum and says a clue on the call. Everyone else places their own needle. Scores are individual.
-
-The Go server is the authority for the room. The Vue app is the dial, the question sets, and the leaderboard.
+A multiplayer guessing game. One player, the Psychic, sees a hidden target on a spectrum and types a clue. Everyone else places a needle where they think that clue falls.
 
 ## Start
 
@@ -15,7 +13,7 @@ cd server
 go run ./cmd/server
 ```
 
-The server listens on `http://localhost:8080`. Question sets are stored in `server/data/question-sets.json`.
+The server listens on `http://localhost:8080`. Question sets are stored in `server/data/question-sets.json`. Set `WAVELENGTH_ADDR` to change the listen address, or `WAVELENGTH_DATA` to use a different catalog file.
 
 In a second terminal:
 
@@ -36,8 +34,6 @@ cd server
 go test ./...
 ```
 
-That covers scoring, saving a question set, the room state machine, and a two-player WebSocket round.
-
 Client typecheck and production build:
 
 ```bash
@@ -50,6 +46,7 @@ Screens, in the browser, with both processes running:
 1. Open Question sets. Create a set, add two pole pairs, save, and reload the page. The set should still be there.
 2. Host a room from that set. Join from a second browser session with a different name.
 3. In the lobby, both names show, the leaderboard is on the right, and the host can start.
-4. During guessing, the Psychic sees the colored wedges and cannot lock a needle. The other player sees who the Psychic is, not the wedges. Dragging moves only that player's needle.
-5. After lock, or after the host ends the round, the reveal shows the wedges, every needle, and that round's points. The leaderboard updates.
-6. The host can start the next round. After the last round, the match is over, and only the host can return to the lobby.
+4. The Psychic sees the colored wedges and has 30 seconds to type a clue and press Enter. Everyone else sees who the Psychic is, not the wedges.
+5. After the clue is sent, or after the 30 seconds run out, the other players drag a needle and lock it. The host can end the round early. There is no timer on guessing.
+6. The reveal shows the clue, the wedges, every needle, and that round's points. The leaderboard updates.
+7. The host can start the next round. After the last round, the match is over, and only the host can return to the lobby.

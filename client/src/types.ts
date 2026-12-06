@@ -13,7 +13,7 @@ export interface QuestionSet {
   questions: StoredQuestion[]
 }
 
-export type Phase = 'lobby' | 'guessing' | 'reveal' | 'finished'
+export type Phase = 'lobby' | 'clue' | 'guessing' | 'reveal' | 'finished'
 
 export interface You {
   seatId: string
@@ -59,6 +59,8 @@ export interface View {
   questions: Pole[]
   target: number | null
   needles: Needle[] | null
+  clue: string | null
+  clueDeadline: number | null
 }
 
 export interface StateMessage {
@@ -81,6 +83,7 @@ export type ClientCommand =
   | { type: 'set_round_count'; count: number }
   | { type: 'update_room_questions'; questions: Pole[] }
   | { type: 'start_game' }
+  | { type: 'submit_clue'; text: string }
   | { type: 'set_needle'; angle: number }
   | { type: 'lock_guess' }
   | { type: 'end_round' }

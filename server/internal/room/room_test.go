@@ -32,6 +32,11 @@ func submit(t *testing.T, r *Room, cmd Command) Result {
 	return res
 }
 
+func giveClue(t *testing.T, r *Room, conn Conn) Result {
+	t.Helper()
+	return submit(t, r, Command{Kind: KindSubmitClue, Conn: conn, Text: "Coffee"})
+}
+
 func viewOf(t *testing.T, res Result, seatID string) SeatState {
 	t.Helper()
 	st, ok := res.States[seatID]
@@ -98,6 +103,7 @@ func TestRoundHidesTargetUntilEveryoneLocks(t *testing.T) {
 		assertHidden(t, st.View)
 	}
 
+	giveClue(t, r, ada)
 	beaAngle := 0.04
 	camAngle := 0.18
 	set := submit(t, r, Command{Kind: KindSetNeedle, Conn: bea, Angle: &beaAngle})
@@ -157,7 +163,7 @@ func TestRoundHidesTargetUntilEveryoneLocks(t *testing.T) {
 		t.Fatal("non-admin next_round succeeded")
 	}
 	next := submit(t, r, Command{Kind: KindNext, Conn: ada})
-	if next.States[beaID].View.Phase != PhaseGuessing || next.States[beaID].View.RoundNumber != 2 {
+	if next.States[beaID].View.Phase != PhaseClue || next.States[beaID].View.RoundNumber != 2 {
 		t.Fatalf("next round = %+v", next.States[beaID].View)
 	}
 	if next.States[beaID].View.Question == nil || next.States[beaID].View.Question.Left != "Quiet" {
@@ -171,6 +177,7 @@ func TestRoundHidesTargetUntilEveryoneLocks(t *testing.T) {
 	}
 	assertHidden(t, next.States[adaID].View)
 
+	giveClue(t, r, bea)
 	finished := submit(t, r, Command{Kind: KindEndRound, Conn: ada})
 	if finished.States[adaID].View.Phase != PhaseFinished {
 		t.Fatalf("phase = %s", finished.States[adaID].View.Phase)
@@ -198,6 +205,7 @@ func TestNonAdminEndRoundRejected(t *testing.T) {
 	adaID := submit(t, r, Command{Kind: KindJoin, Conn: ada, Name: "Ada", Admin: true}).SeatID
 	beaID := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"}).SeatID
 	submit(t, r, Command{Kind: KindStart, Conn: ada})
+	giveClue(t, r, ada)
 	angle := 0.0
 	submit(t, r, Command{Kind: KindSetNeedle, Conn: bea, Angle: &angle})
 
@@ -231,6 +239,7 @@ func TestDisconnectedGuesserDoesNotBlock(t *testing.T) {
 	beaID := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"}).SeatID
 	camID := submit(t, r, Command{Kind: KindJoin, Conn: cam, Name: "Cam"}).SeatID
 	submit(t, r, Command{Kind: KindStart, Conn: ada})
+	giveClue(t, r, ada)
 	angle := 0.0
 	submit(t, r, Command{Kind: KindSetNeedle, Conn: bea, Angle: &angle})
 	submit(t, r, Command{Kind: KindLock, Conn: bea})
@@ -257,6 +266,7 @@ func TestPsychicDisconnectPromotesAndRejoinCancels(t *testing.T) {
 	adaID := submit(t, r, Command{Kind: KindJoin, Conn: ada, Name: "Ada", Admin: true}).SeatID
 	beaID := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"}).SeatID
 	submit(t, r, Command{Kind: KindStart, Conn: ada})
+	giveClue(t, r, ada)
 	angle := 0.2
 	submit(t, r, Command{Kind: KindSetNeedle, Conn: bea, Angle: &angle})
 
@@ -340,7 +350,7 @@ func TestNoConnectedReplacementStaysPaused(t *testing.T) {
 	if !stayed.States[adaID].View.Paused || !stayed.States[adaID].View.You.IsPsychic {
 		t.Fatal("room left the paused psychic with nobody to promote")
 	}
-	if stayed.States[adaID].View.Phase != PhaseGuessing {
+	if stayed.States[adaID].View.Phase != PhaseClue {
 		t.Fatalf("phase = %s", stayed.States[adaID].View.Phase)
 	}
 }
@@ -429,6 +439,53 @@ func (a *aliasSource) CopyQuestions(string) ([]Question, error) {
 		return nil, a.err
 	}
 	return a.qs, nil
+}
+
+func TestClueSubmitAndTimeout(t *testing.T) {
+	r := newRoom("ABCD", []Question{{Left: "Hot", Right: "Cold"}})
+	r.rng = func() float64 { return 0.5 }
+	r.start()
+	t.Cleanup(r.Close)
+	ada := &nopConn{id: 1}
+	bea := &nopConn{id: 2}
+	adaID := submit(t, r, Command{Kind: KindJoin, Conn: ada, Name: "Ada", Admin: true}).SeatID
+	beaID := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"}).SeatID
+	started := submit(t, r, Command{Kind: KindStart, Conn: ada})
+	if started.States[adaID].View.Phase != PhaseClue || started.States[beaID].View.Clue != nil {
+		t.Fatalf("clue phase = %+v", started.States[adaID].View)
+	}
+	if res := r.Submit(context.Background(), Command{Kind: KindSubmitClue, Conn: bea, Text: "Tea"}); res.Err == nil {
+		t.Fatal("guesser submitted a clue")
+	}
+	if res := r.Submit(context.Background(), Command{Kind: KindSubmitClue, Conn: ada, Text: "  Hot "}); res.Err == nil {
+		t.Fatal("accepted a pole as the clue")
+	}
+
+	r2 := newRoom("EFGH", []Question{{Left: "Hot", Right: "Cold"}})
+	r2.rng = func() float64 { return 0.5 }
+	r2.clueLimit = 20 * time.Millisecond
+	r2.start()
+	t.Cleanup(r2.Close)
+	ada2 := &nopConn{id: 3}
+	bea2 := &nopConn{id: 4}
+	ada2ID := submit(t, r2, Command{Kind: KindJoin, Conn: ada2, Name: "Ada", Admin: true}).SeatID
+	submit(t, r2, Command{Kind: KindJoin, Conn: bea2, Name: "Bea"})
+	submit(t, r2, Command{Kind: KindStart, Conn: ada2})
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		snap := submit(t, r2, Command{Kind: KindSnapshot})
+		view := snap.States[ada2ID].View
+		if view.Phase == PhaseGuessing {
+			if view.Clue == nil || *view.Clue != "" {
+				t.Fatalf("timed out clue = %v", view.Clue)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("clue timer did not open guessing")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 func TestRoomCodeAlphabet(t *testing.T) {
