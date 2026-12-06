@@ -185,6 +185,14 @@ function onRoundCount(event: Event) {
   if (count !== current.roundCount) game.setRoundCount(count)
 }
 
+function confirmEndGame() {
+  const activeRound = view.value?.phase === 'clue' || view.value?.phase === 'guessing'
+  const consequence = activeRound
+    ? 'The current round will be discarded, and completed scores will be kept.'
+    : 'Completed scores will be kept.'
+  if (window.confirm(`End the game for everyone? ${consequence}`)) game.endGame()
+}
+
 async function copyCode() {
   const current = view.value
   if (!current) return
@@ -203,7 +211,7 @@ async function copyCode() {
 function pointsClass(points: number) {
   if (points === 4) return 'text-gold'
   if (points === 3) return 'text-orange'
-  if (points === 2) return 'text-coral'
+  if (points === 2) return 'text-[#416f65]'
   return 'text-taupe'
 }
 </script>
@@ -211,19 +219,28 @@ function pointsClass(points: number) {
 <template>
   <div class="flex flex-1 flex-col">
   <div v-if="view" class="grid flex-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
-    <section class="min-w-0 px-5 py-6 sm:px-8">
-      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-cream/10 pb-5">
+    <section class="min-w-0 px-5 py-6 sm:px-8 lg:px-10">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-cream/15 pb-5">
         <div>
-          <RouterLink to="/" class="font-serif text-3xl text-cream">Wavelength</RouterLink>
-          <p class="mt-2 font-serif text-5xl tracking-[0.28em]">{{ view.code }}</p>
+          <RouterLink to="/" class="flex items-center gap-2 font-serif text-xl font-black tracking-tight text-cream"><span class="brand-mark">w</span> wavelength</RouterLink>
+          <p class="eyebrow mt-5">Room code</p>
+          <p class="mt-1 font-serif text-4xl font-black tracking-[0.18em] sm:text-5xl">{{ view.code }}</p>
         </div>
         <div class="text-right">
-          <p class="text-sm tracking-[0.22em] text-taupe uppercase">{{ phaseLabel[view.phase] }}</p>
+          <p class="inline-block rounded-full bg-[#dcebe1] px-3 py-1 text-xs font-bold tracking-wider text-[#416f65] uppercase">{{ phaseLabel[view.phase] }}</p>
           <p v-if="view.phase !== 'lobby'" class="mt-1 text-cream-dim">
             Round {{ view.roundNumber }} of {{ view.roundCount }}
           </p>
-          <button type="button" class="mt-2 text-sm text-gold underline decoration-gold/40" @click="copyCode">
-            {{ copied ? 'Copied' : 'Copy code' }}
+          <button type="button" class="mt-2 block w-full text-right text-sm font-semibold text-[#416f65] underline decoration-[#8cb5a7]" @click="copyCode">
+            {{ copied ? 'Copied!' : 'Copy code' }}
+          </button>
+          <button
+            v-if="view.you.isAdmin && (view.phase === 'clue' || view.phase === 'guessing' || view.phase === 'reveal')"
+            type="button"
+            class="mt-2 block w-full text-right text-sm font-semibold text-coral underline decoration-coral/40"
+            @click="confirmEndGame"
+          >
+            End game
           </button>
           <p v-if="!connected" class="mt-1 text-sm text-gold">Reconnecting…</p>
         </div>
@@ -231,52 +248,50 @@ function pointsClass(points: number) {
 
       <div
         v-if="view.phase === 'clue' && clueClock"
-        class="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-gold/50 bg-gold/10 px-5 py-4"
+        class="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-[#dfc47e] bg-[#faedc3] px-5 py-4"
       >
         <div>
-          <p class="text-sm tracking-[0.22em] text-gold uppercase">Clue clock</p>
+          <p class="eyebrow">Clue clock</p>
           <p v-if="view.you.isPsychic" class="mt-1 text-cream-dim">Write your clue before this hits zero.</p>
           <p v-else class="mt-1 text-cream-dim">{{ view.psychicName || 'The Psychic' }} is writing a clue.</p>
         </div>
-        <p class="font-serif text-6xl leading-none tabular-nums text-gold">{{ clueClock }}</p>
+        <p class="font-serif text-4xl leading-none font-black tabular-nums text-gold sm:text-6xl">{{ clueClock }}</p>
       </div>
 
       <div v-if="view.phase === 'lobby'" class="mt-8 grid gap-8">
         <div>
-          <h1 class="font-serif text-4xl">In the room</h1>
-          <ul class="mt-4 flex flex-wrap gap-2">
-            <li
-              v-for="player in view.players"
-              :key="player.seatId"
-              class="rounded-full border border-cream/15 px-3 py-1"
-              :class="player.connected ? 'text-cream' : 'text-cream/40'"
-            >
-              <span class="font-serif text-lg">{{ player.name }}</span>
-              <span v-if="player.isAdmin" class="ml-2 text-xs tracking-wide text-gold uppercase">Host</span>
-            </li>
-          </ul>
+          <p class="eyebrow">Gather around</p>
+          <h1 class="mt-2 font-serif text-4xl font-black">In the room</h1>
+          <p class="mt-2 text-cream-dim">Share the room code and let everyone settle in.</p>
         </div>
 
-        <div v-if="view.you.isAdmin" class="rounded-2xl border border-cream/10 bg-panel p-5">
-          <h2 class="font-serif text-3xl">This game</h2>
-          <p class="mt-2 max-w-xl text-sm text-cream-dim">
+        <div v-if="view.you.isAdmin" class="game-card p-5 sm:p-7">
+          <p class="eyebrow">Host controls</p>
+          <h2 class="mt-1 font-serif text-3xl font-extrabold">Set up this game</h2>
+          <p class="mt-2 max-w-xl text-cream-dim">
             Edits here are for this game only. The question library is left unchanged.
           </p>
           <label class="mt-4 block max-w-xs">
-            <span class="mb-2 block text-sm tracking-wide text-taupe uppercase">Rounds</span>
+            <span class="mb-2 block text-sm font-semibold text-cream">Rounds</span>
             <input
               type="number"
               :min="1"
               :max="Math.max(questionCount, 1)"
               :value="view.roundCount"
               :disabled="questionCount < 1"
-              class="w-full rounded-lg border border-cream/15 bg-ink px-3 py-2 text-cream"
+              class="w-full rounded-xl border border-cream/25 bg-ink px-3 py-2 text-cream"
               @change="onRoundCount"
             />
           </label>
-          <div class="mt-5">
-            <QuestionEditor :questions="draft" @edit="onDraft" />
-          </div>
+          <details class="mt-6">
+            <summary class="cursor-pointer font-serif text-xl font-extrabold">
+              Questions for this game
+              <span class="ml-2 font-sans text-sm font-semibold text-cream-dim">{{ questionCount }}</span>
+            </summary>
+            <div class="mt-3">
+              <QuestionEditor :questions="draft" @edit="onDraft" />
+            </div>
+          </details>
           <p v-if="localError" class="mt-3 text-coral">{{ localError }}</p>
           <div class="mt-5 flex flex-wrap gap-3">
             <button
@@ -289,17 +304,18 @@ function pointsClass(points: number) {
             </button>
             <button
               type="button"
-              class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+              class="rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52] disabled:opacity-40"
               :disabled="dirty || questionCount < 1 || view.roundCount < 1 || view.roundCount > questionCount"
               @click="game.startGame()"
             >
-              Start
+              Start game
             </button>
           </div>
         </div>
 
-        <div v-else class="rounded-2xl border border-cream/10 bg-panel p-5">
-          <h2 class="font-serif text-3xl">Waiting for the host to start</h2>
+        <div v-else class="game-card p-5 sm:p-7">
+          <p class="eyebrow">Almost there</p>
+          <h2 class="mt-1 font-serif text-3xl font-extrabold">Waiting for the host to start</h2>
           <p class="mt-2 text-cream-dim">{{ view.roundCount }} rounds queued.</p>
         </div>
       </div>
@@ -308,17 +324,17 @@ function pointsClass(points: number) {
         <div class="mb-4 space-y-2">
           <p
             v-if="view.paused && (view.phase === 'guessing' || view.phase === 'clue')"
-            class="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 font-serif text-2xl text-gold"
+            class="rounded-xl border border-gold/40 bg-[#faedc3] px-4 py-3 font-serif text-xl font-bold text-gold"
           >
             Waiting for the Psychic to reconnect
           </p>
-          <p v-if="view.phase === 'finished'" class="font-serif text-5xl">The match is over</p>
+          <p v-if="view.phase === 'finished'" class="font-serif text-4xl font-black sm:text-5xl">The match is over!</p>
           <template v-if="view.phase === 'clue'">
-            <p v-if="view.you.isPsychic" class="font-serif text-3xl text-cream">
+            <p v-if="view.you.isPsychic" class="font-serif text-2xl font-extrabold text-cream sm:text-3xl">
               You are the Psychic. Type a clue and press Enter.
             </p>
             <div v-else>
-              <p class="font-serif text-3xl">Psychic: {{ view.psychicName || '—' }}</p>
+              <p class="font-serif text-2xl font-extrabold sm:text-3xl">Psychic: {{ view.psychicName || '—' }}</p>
               <p class="mt-1 text-lg text-cream-dim">Writing a clue</p>
             </div>
             <form
@@ -329,29 +345,32 @@ function pointsClass(points: number) {
               <input
                 v-model="clueDraft"
                 maxlength="80"
-                class="min-w-0 flex-1 rounded-lg border border-cream/15 bg-ink px-4 py-3 text-lg text-cream"
+                class="min-w-0 flex-1 rounded-xl border border-cream/25 bg-panel px-4 py-3 text-lg text-cream"
                 placeholder="Your clue"
                 autofocus
               />
-              <button type="submit" class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink">
+              <button type="submit" class="rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52]">
                 Enter
               </button>
             </form>
             <p v-if="localError && view.phase === 'clue'" class="text-coral">{{ localError }}</p>
           </template>
-          <template v-if="view.phase === 'guessing' || view.phase === 'reveal' || view.phase === 'finished'">
-            <p v-if="view.phase === 'guessing' && view.you.isPsychic" class="font-serif text-3xl text-cream">
+          <template v-if="!view.roundCancelled && (view.phase === 'guessing' || view.phase === 'reveal' || view.phase === 'finished')">
+            <p v-if="view.phase === 'guessing' && view.you.isPsychic" class="font-serif text-2xl font-extrabold text-cream">
               You are the Psychic.
             </p>
-            <p v-else-if="view.phase === 'guessing'" class="font-serif text-3xl">
+            <p v-else-if="view.phase === 'guessing'" class="font-serif text-2xl font-extrabold">
               Psychic: {{ view.psychicName || '—' }}
             </p>
-            <p v-if="view.clue" class="font-serif text-5xl text-cream">{{ view.clue }}</p>
+            <div v-if="view.clue" class="rounded-2xl border border-[#dfc47e] bg-[#faedc3] px-5 py-4">
+              <p class="eyebrow">The clue</p>
+              <p class="mt-1 break-words text-2xl font-semibold leading-snug text-cream sm:text-3xl">{{ view.clue }}</p>
+            </div>
             <p v-else-if="view.phase === 'guessing'" class="text-lg text-cream-dim">No clue</p>
           </template>
         </div>
 
-        <div :class="view.paused && (view.phase === 'guessing' || view.phase === 'clue') ? 'opacity-70' : ''">
+        <div v-if="!view.roundCancelled" :class="view.paused && (view.phase === 'guessing' || view.phase === 'clue') ? 'opacity-70' : ''">
           <Dial
             :left="view.question?.left ?? ''"
             :right="view.question?.right ?? ''"
@@ -364,11 +383,11 @@ function pointsClass(points: number) {
           />
         </div>
 
-        <div v-if="view.phase === 'guessing'" class="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-3 text-center">
+        <div v-if="view.phase === 'clue' || view.phase === 'guessing'" class="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-3 text-center">
           <button
-            v-if="!view.you.isPsychic"
+            v-if="view.phase === 'guessing' && !view.you.isPsychic"
             type="button"
-            class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+            class="rounded-full bg-[#416f65] px-6 py-3 font-semibold text-white hover:bg-[#315b52] disabled:opacity-40"
             :disabled="!canDrag"
             @click="game.lockGuess()"
           >
@@ -382,35 +401,43 @@ function pointsClass(points: number) {
           >
             End round
           </button>
-          <p v-if="canDrag" class="text-cream-dim">Drag your needle, then lock it in.</p>
-          <p v-else-if="view.you.locked" class="text-cream-dim">Your needle is locked.</p>
-          <p v-if="lockedNames.length" class="w-full text-center text-sm text-taupe">
+          <p v-if="view.phase === 'guessing' && canDrag" class="text-cream-dim">Drag your needle, then lock it in.</p>
+          <p v-else-if="view.phase === 'guessing' && view.you.locked" class="text-cream-dim">Your needle is locked.</p>
+          <p v-if="view.phase === 'guessing' && lockedNames.length" class="w-full text-center text-sm text-taupe">
             Locked in: {{ lockedNames.join(', ') }}
           </p>
         </div>
 
-        <div v-if="view.phase === 'reveal' || view.phase === 'finished'" class="mx-auto mt-6 max-w-xl">
-          <h2 class="font-serif text-3xl">This round</h2>
+        <div v-if="view.phase === 'finished' && view.roundCancelled" class="game-card mx-auto mt-6 max-w-xl p-5 sm:p-6">
+          <p class="text-cream-dim">The host ended the game. This round was not scored; completed scores are shown on the leaderboard.</p>
+          <button
+            v-if="view.you.isAdmin"
+            type="button"
+            class="mt-5 rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52]"
+            @click="game.returnToLobby()"
+          >
+            Back to lobby
+          </button>
+        </div>
+
+        <div v-if="!view.roundCancelled && (view.phase === 'reveal' || view.phase === 'finished')" class="game-card mx-auto mt-6 max-w-xl p-5 sm:p-6">
+          <p class="eyebrow">The results are in</p>
+          <h2 class="mt-1 font-serif text-3xl font-extrabold">This round</h2>
           <ul class="mt-3 divide-y divide-cream/10">
             <li
               v-for="row in roundRows"
               :key="row.seatId"
               class="flex items-baseline justify-between gap-4 py-2"
             >
-              <span class="truncate font-serif text-2xl">{{ row.name }}</span>
-              <span class="text-2xl tabular-nums" :class="pointsClass(row.points)">{{ row.points }}</span>
+              <span class="truncate text-lg font-semibold">{{ row.name }}</span>
+              <span class="font-serif text-xl font-extrabold tabular-nums" :class="pointsClass(row.points)">{{ row.points }} <span class="text-sm">pts</span></span>
             </li>
           </ul>
-          <p class="mt-3 flex flex-wrap gap-4 text-sm">
-            <span class="text-gold">4 gold</span>
-            <span class="text-orange">3 orange</span>
-            <span class="text-coral">2 coral</span>
-          </p>
           <div class="mt-5">
             <button
               v-if="view.phase === 'reveal' && view.you.isAdmin"
               type="button"
-              class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink"
+              class="rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52]"
               @click="game.nextRound()"
             >
               Next round
@@ -418,7 +445,7 @@ function pointsClass(points: number) {
             <button
               v-if="view.phase === 'finished' && view.you.isAdmin"
               type="button"
-              class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink"
+              class="rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52]"
               @click="game.returnToLobby()"
             >
               Back to lobby
@@ -432,7 +459,7 @@ function pointsClass(points: number) {
   </div>
 
   <main v-else class="flex flex-1 flex-col items-center justify-center px-6 text-center">
-    <p class="font-serif text-5xl tracking-[0.2em]">{{ codeParam }}</p>
+    <p class="font-serif text-5xl font-black tracking-[0.2em]">{{ codeParam }}</p>
     <p v-if="connecting" class="mt-4 text-lg text-cream-dim">Connecting…</p>
     <template v-else>
       <p class="mt-4 max-w-md text-lg text-cream-dim">
@@ -440,7 +467,7 @@ function pointsClass(points: number) {
       </p>
       <RouterLink
         :to="{ name: 'home', query: codeParam ? { code: codeParam } : {} }"
-        class="mt-6 rounded-full bg-cream px-5 py-2.5 font-medium text-ink"
+        class="mt-6 rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52]"
       >
         Go to home
       </RouterLink>

@@ -45,34 +45,34 @@ function add() {
       <li
         v-for="(question, index) in questions"
         :key="index"
-        class="grid grid-cols-1 items-center gap-2 rounded-lg border border-cream/10 bg-ink/40 p-3 sm:grid-cols-[auto_1fr_1fr_auto]"
+        class="grid grid-cols-1 items-center gap-3 rounded-xl border border-cream/15 bg-ink/60 p-4 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
       >
-        <span class="font-serif text-lg text-taupe tabular-nums">{{ index + 1 }}</span>
+        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#dcebe1] font-serif text-sm font-extrabold text-[#416f65] tabular-nums">{{ index + 1 }}</span>
         <template v-if="readonly">
           <p class="font-serif text-xl text-cream">{{ question.left || '—' }}</p>
           <p class="font-serif text-xl text-cream sm:text-right">{{ question.right || '—' }}</p>
         </template>
         <template v-else>
           <label class="block">
-            <span class="mb-1 block text-xs tracking-wide text-taupe uppercase">Left</span>
+            <span class="mb-1 block text-xs font-semibold tracking-wide text-cream-dim uppercase">Left</span>
             <input
               :value="question.left"
-              class="w-full rounded-md border border-cream/15 bg-ink px-3 py-2 text-cream"
+              class="w-full rounded-lg border border-cream/25 bg-panel px-3 py-2 text-cream"
               @input="update(index, 'left', ($event.target as HTMLInputElement).value)"
             />
           </label>
           <label class="block">
-            <span class="mb-1 block text-xs tracking-wide text-taupe uppercase">Right</span>
+            <span class="mb-1 block text-xs font-semibold tracking-wide text-cream-dim uppercase">Right</span>
             <input
               :value="question.right"
-              class="w-full rounded-md border border-cream/15 bg-ink px-3 py-2 text-cream"
+              class="w-full rounded-lg border border-cream/25 bg-panel px-3 py-2 text-cream"
               @input="update(index, 'right', ($event.target as HTMLInputElement).value)"
             />
           </label>
-          <div class="flex gap-1">
+          <div class="flex flex-wrap gap-2 sm:col-start-2 sm:col-end-4">
             <button
               type="button"
-              class="rounded-md border border-cream/15 px-2 py-1 text-sm text-cream disabled:opacity-30"
+              class="rounded-lg border border-cream/20 bg-panel px-3 py-1.5 text-sm text-cream disabled:opacity-40"
               :disabled="index === 0"
               :aria-label="`Move question ${index + 1} up`"
               @click="move(index, -1)"
@@ -81,7 +81,7 @@ function add() {
             </button>
             <button
               type="button"
-              class="rounded-md border border-cream/15 px-2 py-1 text-sm text-cream disabled:opacity-30"
+              class="rounded-lg border border-cream/20 bg-panel px-3 py-1.5 text-sm text-cream disabled:opacity-40"
               :disabled="index === questions.length - 1"
               :aria-label="`Move question ${index + 1} down`"
               @click="move(index, 1)"
@@ -90,7 +90,7 @@ function add() {
             </button>
             <button
               type="button"
-              class="rounded-md border border-coral/40 px-2 py-1 text-sm text-coral"
+              class="rounded-lg border border-coral/40 bg-panel px-3 py-1.5 text-sm text-coral"
               :aria-label="`Delete question ${index + 1}`"
               @click="remove(index)"
             >
@@ -103,10 +103,10 @@ function add() {
     <button
       v-if="!readonly"
       type="button"
-      class="rounded-full border border-cream/20 px-4 py-2 text-sm text-cream"
+      class="rounded-full border border-[#689589] bg-[#e2eee6] px-4 py-2 text-sm font-semibold text-cream hover:bg-[#cde2d5]"
       @click="add"
     >
-      Add question
+      + Add question
     </button>
   </div>
 </template>

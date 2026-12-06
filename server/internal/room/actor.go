@@ -62,6 +62,7 @@ const (
 	KindSetNeedle
 	KindLock
 	KindEndRound
+	KindEndGame
 	KindNext
 	KindReturnLobby
 	KindDisconnect
@@ -113,23 +114,24 @@ type seat struct {
 
 // Room is an actor. Only its goroutine reads or writes game fields.
 type Room struct {
-	code          string
-	phase         string
-	paused        bool
-	seats         []*seat
-	psychicIdx    int
-	questions     []Question
-	questionIndex int
-	roundCount    int
-	roundNumber   int
-	target        *float64
-	clue          string
-	clueDeadline  time.Time
-	clueGen       uint64
-	clueLimit     time.Duration
-	timerGen      uint64
-	timeout       time.Duration
-	rng           func() float64
+	code           string
+	phase          string
+	paused         bool
+	seats          []*seat
+	psychicIdx     int
+	questions      []Question
+	questionIndex  int
+	roundCount     int
+	roundNumber    int
+	roundCancelled bool
+	target         *float64
+	clue           string
+	clueDeadline   time.Time
+	clueGen        uint64
+	clueLimit      time.Duration
+	timerGen       uint64
+	timeout        time.Duration
+	rng            func() float64
 
 	cmds      chan Command
 	quit      chan struct{}
@@ -243,6 +245,8 @@ func (r *Room) applyClient(cmd Command) error {
 		return r.applyLock(cmd)
 	case KindEndRound:
 		return r.applyEnd(cmd)
+	case KindEndGame:
+		return r.applyEndGame(cmd)
 	case KindNext:
 		return r.applyNext(cmd)
 	case KindReturnLobby:
@@ -409,6 +413,7 @@ func (r *Room) applyStart(cmd Command) error {
 	}
 	r.questionIndex = 0
 	r.roundNumber = 1
+	r.roundCancelled = false
 	r.psychicIdx = 0
 	r.clearNeedles()
 	for _, s := range r.seats {
@@ -497,13 +502,31 @@ func (r *Room) applyEnd(cmd Command) error {
 	if _, err := r.requireAdmin(cmd.Conn); err != nil {
 		return err
 	}
-	if r.phase != PhaseGuessing {
+	if r.phase != PhaseClue && r.phase != PhaseGuessing {
 		return errors.New(errBadPhase)
 	}
-	if r.paused {
-		return errors.New(errPaused)
-	}
 	r.scoreRound()
+	return nil
+}
+
+func (r *Room) applyEndGame(cmd Command) error {
+	if _, err := r.requireAdmin(cmd.Conn); err != nil {
+		return err
+	}
+	if r.phase != PhaseClue && r.phase != PhaseGuessing && r.phase != PhaseReveal {
+		return errors.New(errBadPhase)
+	}
+	if r.phase == PhaseClue || r.phase == PhaseGuessing {
+		r.roundCancelled = true
+		r.clearNeedles()
+		r.target = nil
+		r.clue = ""
+	}
+	r.phase = PhaseFinished
+	r.paused = false
+	r.timerGen++
+	r.clueGen++
+	r.clueDeadline = time.Time{}
 	return nil
 }
 
@@ -543,6 +566,7 @@ func (r *Room) applyReturn(cmd Command) error {
 	r.clue = ""
 	r.clueDeadline = time.Time{}
 	r.roundNumber = 0
+	r.roundCancelled = false
 	r.questionIndex = 0
 	r.psychicIdx = 0
 	r.target = nil
@@ -591,6 +615,8 @@ func (r *Room) scoreRound() {
 	}
 	r.paused = false
 	r.timerGen++
+	r.clueGen++
+	r.clueDeadline = time.Time{}
 	if r.roundNumber >= r.roundCount {
 		r.phase = PhaseFinished
 	} else {
@@ -810,7 +836,7 @@ func (r *Room) viewFor(s *seat) (View, *Private) {
 
 	var target *float64
 	var needles []Needle
-	if r.phase == PhaseReveal || r.phase == PhaseFinished {
+	if (r.phase == PhaseReveal || r.phase == PhaseFinished) && !r.roundCancelled {
 		target = cloneFloat(r.target)
 		needles = r.needles()
 	}
@@ -826,22 +852,23 @@ func (r *Room) viewFor(s *seat) (View, *Private) {
 		copy(qs, r.questions)
 	}
 	return View{
-		Code:          r.code,
-		Phase:         r.phase,
-		Paused:        r.paused,
-		You:           you,
-		Players:       players,
-		PsychicSeatID: psychicID,
-		PsychicName:   psychicName,
-		Question:      question,
-		QuestionIndex: r.questionIndex,
-		RoundCount:    r.roundCount,
-		RoundNumber:   r.roundNumber,
-		Questions:     qs,
-		Target:        target,
-		Needles:       needles,
-		Clue:          r.publicClue(),
-		ClueDeadline:  r.publicDeadline(),
+		Code:           r.code,
+		Phase:          r.phase,
+		Paused:         r.paused,
+		You:            you,
+		Players:        players,
+		PsychicSeatID:  psychicID,
+		PsychicName:    psychicName,
+		Question:       question,
+		QuestionIndex:  r.questionIndex,
+		RoundCount:     r.roundCount,
+		RoundNumber:    r.roundNumber,
+		RoundCancelled: r.roundCancelled,
+		Questions:      qs,
+		Target:         target,
+		Needles:        needles,
+		Clue:           r.publicClue(),
+		ClueDeadline:   r.publicDeadline(),
 	}, private
 }
 

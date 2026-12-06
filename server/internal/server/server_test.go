@@ -234,6 +234,22 @@ func TestWebSocketRound(t *testing.T) {
 	if asMap(t, asMap(t, guesserEnd["view"])["you"])["total"] != float64(4) {
 		t.Fatalf("score = %#v", asMap(t, guesserEnd["view"])["you"])
 	}
+
+	writeMsg(t, ctx, ada, map[string]any{"type": "next_round"})
+	readUntilPhase(t, ctx, ada, "clue")
+	readUntilPhase(t, ctx, bea, "clue")
+	writeMsg(t, ctx, bea, map[string]any{"type": "end_game"})
+	if rejected := readEnv(t, ctx, bea); rejected["type"] != "error" {
+		t.Fatalf("guest end_game = %#v", rejected)
+	}
+	writeMsg(t, ctx, ada, map[string]any{"type": "end_game"})
+	for _, conn := range []*websocket.Conn{ada, bea} {
+		finished := readUntilPhase(t, ctx, conn, "finished")
+		view := asMap(t, finished["view"])
+		if view["roundCancelled"] != true || view["target"] != nil || view["needles"] != nil || view["clueDeadline"] != nil {
+			t.Fatalf("end game = %#v", finished)
+		}
+	}
 }
 
 func newTestServer(t *testing.T) (*Server, *httptest.Server) {

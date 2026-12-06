@@ -80,36 +80,42 @@ function onCode(event: Event) {
 </script>
 
 <template>
-  <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
+  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-6 sm:px-8 sm:py-8">
     <div class="flex items-center justify-between gap-4">
-      <p class="font-serif text-3xl text-cream">Wavelength</p>
-      <RouterLink to="/sets" class="rounded-full border border-cream/20 px-4 py-2 text-sm text-cream">
-        Question sets
+      <p class="flex items-center gap-2 font-serif text-xl font-black tracking-tight text-cream sm:text-2xl"><span class="brand-mark">w</span> wavelength</p>
+      <RouterLink to="/sets" class="rounded-full border border-cream/25 bg-panel px-4 py-2 text-sm font-semibold text-cream hover:bg-[#e2eee6]">
+        Question library <span aria-hidden="true">↗</span>
       </RouterLink>
     </div>
 
-    <div class="mt-16 max-w-2xl">
-      <h1 class="font-serif text-6xl leading-none text-cream sm:text-7xl">Wavelength</h1>
-      <p class="mt-4 max-w-md text-lg text-cream-dim">
-        One player gives a clue. Everyone else finds where it sits.
-      </p>
+    <div class="relative mt-8 overflow-hidden rounded-[2rem] bg-[#bdd8ca] px-6 py-9 sm:mt-12 sm:px-10 sm:py-12">
+      <div class="relative z-10 max-w-xl">
+        <p class="eyebrow">A little game of big guesses</p>
+        <h1 class="mt-3 font-serif text-5xl leading-[1.02] font-black tracking-tight text-cream sm:text-7xl">Get on the same wavelength.</h1>
+        <p class="mt-4 max-w-md text-lg leading-relaxed text-[#3d5a53]">
+          One player gives a clue. Everyone else finds where it sits. Gather your people and give it a spin.
+        </p>
+      </div>
+      <div aria-hidden="true" class="pointer-events-none absolute -right-10 -bottom-28 hidden h-72 w-72 rounded-full border-[28px] border-[#f5cb5c] bg-[#ec9375] shadow-[inset_0_0_0_25px_#79b5a7] sm:block"></div>
+      <div aria-hidden="true" class="absolute top-8 right-12 hidden font-serif text-5xl font-black text-[#f9f1dc] lg:block">✳</div>
     </div>
 
-    <form class="mt-10 grid gap-6 lg:grid-cols-2" @submit.prevent>
-      <label class="lg:col-span-2 block max-w-md">
-        <span class="mb-2 block text-sm tracking-wide text-taupe uppercase">Display name</span>
+    <form class="mt-8 grid gap-5 lg:grid-cols-2" @submit.prevent>
+      <label class="block max-w-md lg:col-span-2">
+        <span class="mb-2 block text-sm font-semibold text-cream">First, what should we call you?</span>
         <input
           v-model="name"
           maxlength="40"
           autocomplete="nickname"
-          class="w-full rounded-lg border border-cream/15 bg-panel px-4 py-3 text-lg text-cream"
+          class="w-full rounded-xl border border-cream/25 bg-panel px-4 py-3 text-lg text-cream placeholder:text-taupe"
           placeholder="Your name"
         />
       </label>
 
-      <section class="rounded-2xl border border-cream/10 bg-panel p-6">
-        <h2 class="font-serif text-3xl">Host a room</h2>
-        <p class="mt-2 text-sm text-cream-dim">Pick a saved set. You will be the host.</p>
+      <section class="game-card p-6 sm:p-7">
+        <p class="eyebrow">Start something good</p>
+        <h2 class="mt-2 font-serif text-3xl font-extrabold">Host a room</h2>
+        <p class="mt-2 text-cream-dim">Pick a question set and invite your friends.</p>
         <p v-if="loadingSets" class="mt-4 text-taupe">Loading sets…</p>
         <p v-else-if="loadError" class="mt-4 text-coral">{{ loadError }}</p>
         <p v-else-if="sets.length === 0" class="mt-4 text-cream-dim">
@@ -117,8 +123,8 @@ function onCode(event: Event) {
           <RouterLink to="/sets" class="text-gold underline decoration-gold/40">Create one</RouterLink>.
         </p>
         <label v-else class="mt-4 block">
-          <span class="mb-2 block text-sm tracking-wide text-taupe uppercase">Question set</span>
-          <select v-model="setId" class="w-full rounded-lg border border-cream/15 bg-ink px-3 py-3 text-cream">
+          <span class="mb-2 block text-sm font-semibold text-cream">Question set</span>
+          <select v-model="setId" class="w-full rounded-xl border border-cream/25 bg-ink px-3 py-3 text-cream">
             <option v-for="set in sets" :key="set.id" :value="set.id">
               {{ set.name }} ({{ set.questions.length }})
             </option>
@@ -126,7 +132,7 @@ function onCode(event: Event) {
         </label>
         <button
           type="button"
-          class="mt-5 rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+          class="mt-5 rounded-full bg-[#416f65] px-6 py-3 font-semibold text-white hover:bg-[#315b52] disabled:opacity-40"
           :disabled="!canHost"
           @click="host"
         >
@@ -134,24 +140,25 @@ function onCode(event: Event) {
         </button>
       </section>
 
-      <section class="rounded-2xl border border-cream/10 bg-panel p-6">
-        <h2 class="font-serif text-3xl">Join a room</h2>
-        <p class="mt-2 text-sm text-cream-dim">Use the four-character code from the host.</p>
+      <section class="game-card p-6 sm:p-7">
+        <p class="eyebrow">Come on in</p>
+        <h2 class="mt-2 font-serif text-3xl font-extrabold">Join a room</h2>
+        <p class="mt-2 text-cream-dim">Use the four-character code from the host.</p>
         <label class="mt-4 block">
-          <span class="mb-2 block text-sm tracking-wide text-taupe uppercase">Room code</span>
+          <span class="mb-2 block text-sm font-semibold text-cream">Room code</span>
           <input
             :value="code"
             maxlength="4"
             autocapitalize="characters"
             autocomplete="off"
             spellcheck="false"
-            class="w-full rounded-lg border border-cream/15 bg-ink px-3 py-3 text-center font-serif text-4xl tracking-[0.35em] text-cream uppercase"
+            class="w-full rounded-xl border border-cream/25 bg-ink px-3 py-3 text-center font-serif text-3xl font-extrabold tracking-[0.35em] text-cream uppercase"
             @input="onCode"
           />
         </label>
         <button
           type="button"
-          class="mt-5 rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+          class="mt-5 rounded-full bg-[#416f65] px-6 py-3 font-semibold text-white hover:bg-[#315b52] disabled:opacity-40"
           :disabled="!canJoin"
           @click="join"
         >

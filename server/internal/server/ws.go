@@ -209,6 +209,8 @@ func (m clientMsg) command() (room.Command, error) {
 		return room.Command{Kind: room.KindLock}, nil
 	case "end_round":
 		return room.Command{Kind: room.KindEndRound}, nil
+	case "end_game":
+		return room.Command{Kind: room.KindEndGame}, nil
 	case "next_round":
 		return room.Command{Kind: room.KindNext}, nil
 	case "return_to_lobby":

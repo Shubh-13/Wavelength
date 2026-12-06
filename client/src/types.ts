@@ -56,6 +56,7 @@ export interface View {
   questionIndex: number
   roundCount: number
   roundNumber: number
+  roundCancelled: boolean
   questions: Pole[]
   target: number | null
   needles: Needle[] | null
@@ -87,5 +88,6 @@ export type ClientCommand =
   | { type: 'set_needle'; angle: number }
   | { type: 'lock_guess' }
   | { type: 'end_round' }
+  | { type: 'end_game' }
   | { type: 'next_round' }
   | { type: 'return_to_lobby' }

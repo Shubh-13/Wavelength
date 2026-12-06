@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 interface Marker {
   seatId: string
@@ -26,6 +26,7 @@ const OUTER = 258
 const TRACK = 232
 
 const svgEl = ref<SVGSVGElement | null>(null)
+const patternId = useId()
 const dragging = ref(false)
 const dragAngle = ref<number | null>(null)
 
@@ -71,13 +72,13 @@ const wedges = computed(() => {
   const target = props.target
   if (target == null) return []
   const bands = [
-    { half: 0.18, color: '#d4534a' },
-    { half: 0.1, color: '#e07a3d' },
-    { half: 0.04, color: '#e2b340' },
+    { half: 0.18, color: '#79b5a7', pattern: `${patternId}-stripes` },
+    { half: 0.1, color: '#ec9375', pattern: `${patternId}-dots` },
+    { half: 0.04, color: '#f5cb5c', pattern: `${patternId}-crosses` },
   ]
   return bands.flatMap((band) => {
     const d = pie(target - band.half, target + band.half, TRACK)
-    return d ? [{ d, color: band.color }] : []
+    return d ? [{ d, color: band.color, pattern: band.pattern }] : []
   })
 })
 
@@ -143,7 +144,7 @@ function angleFromEvent(event: PointerEvent) {
   const rect = svg.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return null
   const x = ((event.clientX - rect.left) / rect.width) * 640
-  const y = ((event.clientY - rect.top) / rect.height) * 360
+  const y = ((event.clientY - rect.top) / rect.height) * 380
   const dx = x - CX
   const dy = y - CY
   if (dx * dx + dy * dy < 36) return null
@@ -186,29 +187,45 @@ function onPointerUp(event: PointerEvent) {
 
 <template>
   <div class="mx-auto w-full max-w-3xl select-none">
-    <svg
+    <div class="overflow-hidden rounded-[1.5rem] border border-[#d5c9ab] bg-[#fffcf2] px-1 pt-3 shadow-[0_4px_0_#e4d7ba] sm:px-5 sm:pt-5">
+      <div class="relative">
+      <svg
       ref="svgEl"
-      viewBox="0 0 640 340"
+      viewBox="0 0 640 380"
       class="w-full touch-none"
       :class="canDrag ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'"
       role="img"
-      :aria-label="`Dial from ${left || 'left'} to ${right || 'right'}`"
+      :aria-label="`Dial from ${left || 'left'} to ${right || 'right'}. ${target == null ? 'Scoring bands are hidden.' : 'Scoring bands are visible.'}`"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
     >
-      <path :d="face" fill="#f4efe6" />
-      <path :d="track" fill="#a89880" />
-      <path v-for="(wedge, index) in wedges" :key="index" :d="wedge.d" :fill="wedge.color" />
-      <path :d="rim" fill="none" stroke="#c6a15a" stroke-width="3" />
+      <defs>
+        <pattern :id="`${patternId}-stripes`" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="12" stroke="#244b45" stroke-width="2" opacity=".3" />
+        </pattern>
+        <pattern :id="`${patternId}-dots`" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="6" r="1.8" fill="#713b31" opacity=".45" />
+        </pattern>
+        <pattern :id="`${patternId}-crosses`" width="14" height="14" patternUnits="userSpaceOnUse">
+          <path d="M 4 7 H 10 M 7 4 V 10" stroke="#6b5422" stroke-width="1.5" opacity=".45" />
+        </pattern>
+      </defs>
+      <path :d="face" fill="#f8efdc" />
+      <path :d="track" fill="#d8e5d9" />
+      <template v-for="(wedge, index) in wedges" :key="index">
+        <path :d="wedge.d" :fill="wedge.color" />
+        <path :d="wedge.d" :fill="`url(#${wedge.pattern})`" />
+      </template>
+      <path :d="rim" fill="none" stroke="#638d82" stroke-width="4" />
       <line
         :x1="point(0, OUTER).x"
         :y1="point(0, OUTER).y"
         :x2="point(1, OUTER).x"
         :y2="point(1, OUTER).y"
-        stroke="#c6a15a"
-        stroke-width="3"
+        stroke="#638d82"
+        stroke-width="4"
       />
       <line
         v-for="tick in ticks"
@@ -217,7 +234,7 @@ function onPointerUp(event: PointerEvent) {
         :y1="tick.y1"
         :x2="tick.x2"
         :y2="tick.y2"
-        stroke="#1c1915"
+        stroke="#263d3b"
         :stroke-width="tick.major ? 2 : 1"
         stroke-linecap="round"
         opacity="0.55"
@@ -228,7 +245,7 @@ function onPointerUp(event: PointerEvent) {
           :y1="CY"
           :x2="marker.x"
           :y2="marker.y"
-          stroke="#f4efe6"
+          stroke="#fffcf2"
           :stroke-width="marker.width + 2.5"
           stroke-linecap="round"
         />
@@ -248,7 +265,7 @@ function onPointerUp(event: PointerEvent) {
           :y1="CY"
           :x2="activeTip.x"
           :y2="activeTip.y"
-          stroke="#f4efe6"
+          stroke="#fffcf2"
           stroke-width="8"
           stroke-linecap="round"
         />
@@ -257,21 +274,44 @@ function onPointerUp(event: PointerEvent) {
           :y1="CY"
           :x2="activeTip.x"
           :y2="activeTip.y"
-          stroke="#1c1915"
+          stroke="#263d3b"
           stroke-width="4"
           stroke-linecap="round"
         />
       </template>
-      <circle :cx="CX" :cy="CY" r="16" fill="#f4efe6" stroke="#c6a15a" stroke-width="3" />
-      <circle :cx="CX" :cy="CY" r="5" fill="#1c1915" />
-    </svg>
-    <div class="mt-1 flex items-start justify-between gap-8 px-2">
-      <p class="max-w-[46%] font-serif text-4xl leading-tight text-cream sm:text-5xl">
-        {{ left || '—' }}
-      </p>
-      <p class="max-w-[46%] text-right font-serif text-4xl leading-tight text-cream sm:text-5xl">
-        {{ right || '—' }}
-      </p>
+      <circle :cx="CX" :cy="CY" r="16" fill="#fffcf2" stroke="#638d82" stroke-width="3" />
+      <circle :cx="CX" :cy="CY" r="5" fill="#263d3b" />
+      </svg>
+      <div class="pointer-events-none absolute inset-x-3 top-[81%] flex items-start justify-between gap-16 sm:inset-x-5 sm:gap-24">
+        <p class="max-w-[42%] break-words text-left text-lg leading-tight font-semibold text-cream sm:text-2xl">{{ left || '—' }}</p>
+        <p class="max-w-[42%] break-words text-right text-lg leading-tight font-semibold text-cream sm:text-2xl">{{ right || '—' }}</p>
+      </div>
+      <div class="pointer-events-none absolute inset-x-0 bottom-1 flex items-center justify-center gap-2 text-xs font-semibold text-cream sm:bottom-2 sm:gap-3 sm:text-sm" aria-label="Score key">
+        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-two" aria-hidden="true"></span>2</span>
+        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-three" aria-hidden="true"></span>3</span>
+        <span class="flex items-center gap-1"><span class="score-swatch score-swatch-four" aria-hidden="true"></span>4</span>
+      </div>
+      </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.score-swatch {
+  display: inline-block;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid #45645c;
+  border-radius: 0.3rem;
+}
+.score-swatch-two {
+  background: repeating-linear-gradient(45deg, transparent 0 4px, #244b4560 4px 5px), #79b5a7;
+}
+.score-swatch-three {
+  background: radial-gradient(circle, #713b3170 1.5px, transparent 2px) 0 0 / 6px 6px, #ec9375;
+}
+.score-swatch-four {
+  background: linear-gradient(#6b542270, #6b542270) center / 2px 6px no-repeat,
+    linear-gradient(#6b542270, #6b542270) center / 6px 2px no-repeat, #f5cb5c;
+}
+</style>

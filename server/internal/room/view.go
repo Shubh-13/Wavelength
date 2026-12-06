@@ -19,22 +19,23 @@ type Question struct {
 
 // View is the public snapshot for one socket.
 type View struct {
-	Code          string     `json:"code"`
-	Phase         string     `json:"phase"`
-	Paused        bool       `json:"paused"`
-	You           You        `json:"you"`
-	Players       []Player   `json:"players"`
-	PsychicSeatID *string    `json:"psychicSeatId"`
-	PsychicName   *string    `json:"psychicName"`
-	Question      *Question  `json:"question"`
-	QuestionIndex int        `json:"questionIndex"`
-	RoundCount    int        `json:"roundCount"`
-	RoundNumber   int        `json:"roundNumber"`
-	Questions     []Question `json:"questions"`
-	Target        *float64   `json:"target"`
-	Needles       []Needle   `json:"needles"`
-	Clue          *string    `json:"clue"`
-	ClueDeadline  *int64     `json:"clueDeadline"`
+	Code           string     `json:"code"`
+	Phase          string     `json:"phase"`
+	Paused         bool       `json:"paused"`
+	You            You        `json:"you"`
+	Players        []Player   `json:"players"`
+	PsychicSeatID  *string    `json:"psychicSeatId"`
+	PsychicName    *string    `json:"psychicName"`
+	Question       *Question  `json:"question"`
+	QuestionIndex  int        `json:"questionIndex"`
+	RoundCount     int        `json:"roundCount"`
+	RoundNumber    int        `json:"roundNumber"`
+	RoundCancelled bool       `json:"roundCancelled"`
+	Questions      []Question `json:"questions"`
+	Target         *float64   `json:"target"`
+	Needles        []Needle   `json:"needles"`
+	Clue           *string    `json:"clue"`
+	ClueDeadline   *int64     `json:"clueDeadline"`
 }
 
 // You is the recipient's own seat.

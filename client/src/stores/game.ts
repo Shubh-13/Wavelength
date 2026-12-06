@@ -145,6 +145,10 @@ export const useGameStore = defineStore('game', () => {
     send({ type: 'end_round' })
   }
 
+  function endGame() {
+    send({ type: 'end_game' })
+  }
+
   function nextRound() {
     send({ type: 'next_round' })
   }
@@ -174,6 +178,7 @@ export const useGameStore = defineStore('game', () => {
     setNeedle,
     lockGuess,
     endRound,
+    endGame,
     nextRound,
     returnToLobby,
     dismissError,

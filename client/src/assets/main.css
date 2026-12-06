@@ -2,16 +2,16 @@
 
 @theme {
   --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
-  --color-ink: #1c1915;
-  --color-panel: #262219;
-  --color-cream: #f4efe6;
-  --color-cream-dim: #d9d0c1;
-  --color-gold: #e2b340;
-  --color-orange: #e07a3d;
-  --color-coral: #d4534a;
-  --color-taupe: #a89880;
-  --color-brass: #c6a15a;
+  --font-serif: "Nunito", ui-rounded, system-ui, sans-serif;
+  --color-ink: #f6eedb;
+  --color-panel: #fffcf2;
+  --color-cream: #263d3b;
+  --color-cream-dim: #516460;
+  --color-gold: #95601c;
+  --color-orange: #a4492d;
+  --color-coral: #a33e40;
+  --color-taupe: #65756e;
+  --color-brass: #d3a95b;
 }
 
 html,
@@ -22,10 +22,10 @@ body,
 
 body {
   margin: 0;
-  background: #1c1915;
-  color: #f4efe6;
+  background: #f6eedb;
+  color: #263d3b;
   font-family: var(--font-sans);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 button,
@@ -35,6 +35,58 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid #e2b340;
-  outline-offset: 2px;
+  outline: 3px solid #b45b3e;
+  outline-offset: 3px;
+}
+
+button:not(:disabled),
+a {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+input,
+select {
+  min-height: 2.75rem;
+}
+
+.game-card {
+  border: 1px solid #d5c9ab;
+  border-radius: 1.5rem;
+  background: #fffcf2;
+  box-shadow: 0 4px 0 #e4d7ba;
+}
+
+.eyebrow {
+  color: #8d5b39;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.brand-mark {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #d2694e;
+  color: #fffaf0;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

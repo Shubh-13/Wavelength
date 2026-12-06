@@ -130,28 +130,30 @@ function onDelete(id: string, name: string) {
 </script>
 
 <template>
-  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-10">
+  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-6 sm:px-8 sm:py-8">
     <div class="flex items-center justify-between gap-4">
-      <RouterLink to="/" class="font-serif text-3xl text-cream">Wavelength</RouterLink>
-      <RouterLink to="/" class="text-sm text-cream-dim underline decoration-cream/30">Back home</RouterLink>
+      <RouterLink to="/" class="flex items-center gap-2 font-serif text-xl font-black tracking-tight text-cream sm:text-2xl"><span class="brand-mark">w</span> wavelength</RouterLink>
+      <RouterLink to="/" class="rounded-full border border-cream/25 bg-panel px-4 py-2 text-sm font-semibold text-cream hover:bg-[#e2eee6]">← Back home</RouterLink>
     </div>
-    <h1 class="mt-8 font-serif text-5xl">Question sets</h1>
-    <p class="mt-2 max-w-xl text-cream-dim">
+    <p class="eyebrow mt-12">Make it your own</p>
+    <h1 class="mt-2 font-serif text-4xl font-black tracking-tight sm:text-5xl">Question library</h1>
+    <p class="mt-3 max-w-xl text-lg text-cream-dim">
       Poles for the dial. Saving here updates the library. A room keeps its own copy.
     </p>
     <p v-if="error" class="mt-4 text-coral" role="alert">{{ error }}</p>
     <p v-if="loading" class="mt-8 text-taupe">Loading sets…</p>
 
     <div v-else class="mt-8 grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <section class="rounded-2xl border border-cream/10 bg-panel p-4">
+      <section class="game-card h-fit p-5">
+        <h2 class="mb-4 font-serif text-xl font-extrabold">Your sets</h2>
         <form class="flex gap-2" @submit.prevent="onCreate">
           <input
             v-model="newName"
-            class="min-w-0 flex-1 rounded-md border border-cream/15 bg-ink px-3 py-2 text-cream"
+            class="min-w-0 flex-1 rounded-xl border border-cream/25 bg-ink px-3 py-2 text-cream"
             placeholder="New set name"
             maxlength="80"
           />
-          <button type="submit" class="rounded-full bg-cream px-4 py-2 text-sm font-medium text-ink disabled:opacity-40" :disabled="busy">
+          <button type="submit" class="rounded-full bg-[#416f65] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315b52] disabled:opacity-40" :disabled="busy">
             Create
           </button>
         </form>
@@ -161,11 +163,11 @@ function onDelete(id: string, name: string) {
         <ul class="mt-4 space-y-2">
           <li v-for="set in sets" :key="set.id">
             <div
-              class="rounded-lg border px-3 py-3"
-              :class="set.id === selectedId ? 'border-gold/70 bg-ink' : 'border-cream/10'"
+              class="rounded-xl border px-3 py-3"
+              :class="set.id === selectedId ? 'border-[#6c9d8e] bg-[#e2eee6]' : 'border-cream/15'"
             >
               <button type="button" class="w-full text-left" @click="requestSelect(set.id)">
-                <span class="block font-serif text-xl">{{ set.name }}</span>
+                <span class="block break-words font-serif text-xl font-bold">{{ set.name }}</span>
                 <span class="text-sm text-taupe">{{ set.questions.length }} questions</span>
               </button>
               <div class="mt-2 flex gap-2">
@@ -191,13 +193,13 @@ function onDelete(id: string, name: string) {
         </ul>
       </section>
 
-      <section v-if="selected" class="rounded-2xl border border-cream/10 bg-panel p-6">
+      <section v-if="selected" class="game-card p-5 sm:p-7">
         <label class="block">
-          <span class="mb-2 block text-sm tracking-wide text-taupe uppercase">Set name</span>
+          <span class="mb-2 block text-sm font-semibold text-cream">Set name</span>
           <input
             v-model="draftName"
             maxlength="80"
-            class="w-full rounded-lg border border-cream/15 bg-ink px-3 py-3 font-serif text-2xl text-cream"
+            class="w-full rounded-xl border border-cream/25 bg-ink px-3 py-3 font-serif text-2xl font-bold text-cream"
           />
         </label>
         <div class="mt-6">
@@ -206,7 +208,7 @@ function onDelete(id: string, name: string) {
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            class="rounded-full bg-cream px-5 py-2.5 font-medium text-ink disabled:opacity-40"
+            class="rounded-full bg-[#416f65] px-5 py-2.5 font-semibold text-white hover:bg-[#315b52] disabled:opacity-40"
             :disabled="busy || !dirty"
             @click="onSave"
           >
@@ -223,7 +225,7 @@ function onDelete(id: string, name: string) {
           <p v-if="dirty" class="text-sm text-gold">Unsaved changes</p>
         </div>
       </section>
-      <section v-else class="rounded-2xl border border-dashed border-cream/15 p-6 text-cream-dim">
+      <section v-else class="rounded-2xl border border-dashed border-cream/30 p-6 text-cream-dim">
         Create a set to start editing poles.
       </section>
     </div>

@@ -263,6 +263,132 @@ func TestNonAdminEndRoundRejected(t *testing.T) {
 	}
 }
 
+func TestEndRoundDuringClue(t *testing.T) {
+	r := newRoom("ABCD", []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}})
+	r.clueLimit = 20 * time.Millisecond
+	r.rng = func() float64 { return 0.5 }
+	r.start()
+	t.Cleanup(r.Close)
+	admin := &nopConn{id: 1}
+	guest := &nopConn{id: 2}
+	adminID := submit(t, r, Command{Kind: KindJoin, Conn: admin, Name: "Ada", Admin: true}).SeatID
+	guestID := submit(t, r, Command{Kind: KindJoin, Conn: guest, Name: "Bea"}).SeatID
+	submit(t, r, Command{Kind: KindStart, Conn: admin})
+	if res := r.Submit(context.Background(), Command{Kind: KindEndRound, Conn: guest}); res.Err == nil {
+		t.Fatal("guest ended the round")
+	}
+	ended := submit(t, r, Command{Kind: KindEndRound, Conn: admin})
+	for _, id := range []string{adminID, guestID} {
+		view := viewOf(t, ended, id).View
+		if view.Phase != PhaseReveal || view.Target == nil || view.ClueDeadline != nil || view.RoundCancelled {
+			t.Fatalf("end during clue: %+v", view)
+		}
+	}
+	if got := ended.States[guestID].View.You; got.Total != 0 || got.RoundPoints == nil || *got.RoundPoints != 0 {
+		t.Fatalf("unplayed round awarded points: %+v", got)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if view := submit(t, r, Command{Kind: KindSnapshot}).States[guestID].View; view.Phase != PhaseReveal {
+		t.Fatalf("stale clue timeout changed phase: %s", view.Phase)
+	}
+}
+
+func TestEndGameDiscardsUnfinishedRoundAndKeepsScores(t *testing.T) {
+	r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}}, func() float64 { return 0.5 })
+	admin, bea, cam := &nopConn{id: 1}, &nopConn{id: 2}, &nopConn{id: 3}
+	adminID := submit(t, r, Command{Kind: KindJoin, Conn: admin, Name: "Ada", Admin: true}).SeatID
+	beaID := submit(t, r, Command{Kind: KindJoin, Conn: bea, Name: "Bea"}).SeatID
+	camID := submit(t, r, Command{Kind: KindJoin, Conn: cam, Name: "Cam"}).SeatID
+	submit(t, r, Command{Kind: KindStart, Conn: admin})
+	giveClue(t, r, admin)
+	angle := 0.5
+	submit(t, r, Command{Kind: KindSetNeedle, Conn: bea, Angle: &angle})
+	submit(t, r, Command{Kind: KindLock, Conn: bea})
+	submit(t, r, Command{Kind: KindEndRound, Conn: admin})
+	submit(t, r, Command{Kind: KindNext, Conn: admin})
+	giveClue(t, r, bea)
+	submit(t, r, Command{Kind: KindSetNeedle, Conn: cam, Angle: &angle})
+	submit(t, r, Command{Kind: KindLock, Conn: cam})
+	if res := r.Submit(context.Background(), Command{Kind: KindEndGame, Conn: bea}); res.Err == nil {
+		t.Fatal("guest ended the game")
+	}
+	ended := submit(t, r, Command{Kind: KindEndGame, Conn: admin})
+	for _, id := range []string{adminID, beaID, camID} {
+		state := viewOf(t, ended, id)
+		if state.View.Phase != PhaseFinished || !state.View.RoundCancelled || state.View.Target != nil || state.View.Needles != nil || state.Private != nil || state.View.ClueDeadline != nil {
+			t.Fatalf("end game state = %+v", state)
+		}
+	}
+	if got := ended.States[beaID].View.You.Total; got != 4 {
+		t.Fatalf("completed score = %d, want 4", got)
+	}
+	if got := ended.States[camID].View.You.Total; got != 0 {
+		t.Fatalf("unfinished guess scored %d", got)
+	}
+	if res := r.Submit(context.Background(), Command{Kind: KindEndGame, Conn: admin}); res.Err == nil {
+		t.Fatal("ended an already finished game")
+	}
+	back := submit(t, r, Command{Kind: KindReturnLobby, Conn: admin})
+	if back.States[adminID].View.RoundCancelled {
+		t.Fatal("cancelled flag persisted in lobby")
+	}
+}
+
+func TestEndGameDuringClueOrReveal(t *testing.T) {
+	for _, phase := range []string{PhaseClue, PhaseReveal} {
+		t.Run(phase, func(t *testing.T) {
+			r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}}, func() float64 { return 0.5 })
+			admin, guest := &nopConn{id: 1}, &nopConn{id: 2}
+			adminID := submit(t, r, Command{Kind: KindJoin, Conn: admin, Name: "Ada", Admin: true}).SeatID
+			guestID := submit(t, r, Command{Kind: KindJoin, Conn: guest, Name: "Bea"}).SeatID
+			if res := r.Submit(context.Background(), Command{Kind: KindEndGame, Conn: admin}); res.Err == nil {
+				t.Fatal("ended game before it started")
+			}
+			submit(t, r, Command{Kind: KindStart, Conn: admin})
+			if phase == PhaseReveal {
+				giveClue(t, r, admin)
+				angle := 0.5
+				submit(t, r, Command{Kind: KindSetNeedle, Conn: guest, Angle: &angle})
+				submit(t, r, Command{Kind: KindLock, Conn: guest})
+			}
+			ended := submit(t, r, Command{Kind: KindEndGame, Conn: admin})
+			view := ended.States[adminID].View
+			if view.Phase != PhaseFinished || view.RoundCancelled != (phase == PhaseClue) {
+				t.Fatalf("end from %s: %+v", phase, view)
+			}
+			if phase == PhaseReveal && (view.Target == nil || ended.States[guestID].View.You.Total != 4) {
+				t.Fatal("end from reveal did not preserve completed round")
+			}
+		})
+	}
+}
+
+func TestHostCanEndWhilePsychicDisconnected(t *testing.T) {
+	for _, action := range []Kind{KindEndRound, KindEndGame} {
+		t.Run(fmt.Sprint(action), func(t *testing.T) {
+			r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}}, func() float64 { return 0.5 })
+			admin, guest := &nopConn{id: 1}, &nopConn{id: 2}
+			adminID := submit(t, r, Command{Kind: KindJoin, Conn: admin, Name: "Ada", Admin: true}).SeatID
+			submit(t, r, Command{Kind: KindJoin, Conn: guest, Name: "Bea"})
+			submit(t, r, Command{Kind: KindStart, Conn: admin})
+			submit(t, r, Command{Kind: KindEndRound, Conn: admin})
+			submit(t, r, Command{Kind: KindNext, Conn: admin})
+			paused := submit(t, r, Command{Kind: KindDisconnect, Conn: guest})
+			if !paused.States[adminID].View.Paused {
+				t.Fatal("expected paused round")
+			}
+			ended := submit(t, r, Command{Kind: action, Conn: admin})
+			if view := ended.States[adminID].View; view.Phase != PhaseFinished || view.Paused {
+				t.Fatalf("phase after host action = %+v", view)
+			}
+			stale := submit(t, r, Command{Kind: KindTimeout, Gen: paused.timerGen})
+			if stale.States[adminID].View.Phase != PhaseFinished {
+				t.Fatal("stale disconnect timer changed the phase")
+			}
+		})
+	}
+}
+
 func TestDisconnectedGuesserDoesNotBlock(t *testing.T) {
 	r := newTestRoom(t, []Question{{Left: "Hot", Right: "Cold"}, {Left: "A", Right: "B"}}, func() float64 { return 0 })
 	ada := &nopConn{id: 1}
