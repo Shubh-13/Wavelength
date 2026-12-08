@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="740" viewBox="0 0 1280 740">
+<rect width="1280" height="740" fill="#f6f3ec"/>
+<defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#6f675c"/>
+      </marker>
+    </defs>
+<path d="M 216 90 L 364 90" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 580 90 L 684 90" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 950 100 L 1058 100" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 116 156 L 116 284" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 740 176 L 740 230 L 300 230 L 300 360 L 256 360" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 256 390 L 394 390" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 820 176 L 820 264" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 695 390 L 620 390 L 620 490 L 136 490 L 136 466" fill="none" stroke="#6f675c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<path d="M 820 430 L 820 504" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 960 600 L 1058 600" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<path d="M 960 560 L 990 560 L 990 220 L 1164 220 L 1164 184" fill="none" stroke="#6f675c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<rect x="228" y="68" width="98.2" height="16" fill="#f6f3ec"/>
+<text x="232" y="80" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">ListenAndServe</text>
+<rect x="596" y="68" width="66.69999999999999" height="16" fill="#f6f3ec"/>
+<text x="600" y="80" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Handler()</text>
+<rect x="952" y="78" width="110.8" height="16" fill="#f6f3ec"/>
+<text x="956" y="90" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Accept, readLoop</text>
+<rect x="120" y="218" width="35.2" height="16" fill="#f6f3ec"/>
+<text x="124" y="230" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Open</text>
+<rect x="426" y="208" width="35.2" height="16" fill="#f6f3ec"/>
+<text x="430" y="220" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">CRUD</text>
+<rect x="282" y="366" width="73" height="16" fill="#f6f3ec"/>
+<text x="286" y="378" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">saveLocked</text>
+<rect x="824" y="214" width="161.2" height="16" fill="#f6f3ec"/>
+<text x="828" y="226" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">create / join / dispatch</text>
+<rect x="246" y="468" width="91.89999999999999" height="16" fill="#f6f3ec"/>
+<text x="250" y="480" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">CopyQuestions</text>
+<rect x="824" y="464" width="148.6" height="16" fill="#f6f3ec"/>
+<text x="828" y="476" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">newRoom, start, Submit</text>
+<rect x="984" y="578" width="41.5" height="16" fill="#f6f3ec"/>
+<text x="988" y="590" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Score</text>
+<rect x="1036" y="198" width="66.69999999999999" height="16" fill="#f6f3ec"/>
+<text x="1040" y="210" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Conn.Send</text>
+<rect x="16" y="24" width="200" height="132" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="28" y="46" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">main.run</text>
+<text x="28" y="66" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Composition root</text>
+<text x="28" y="82" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Opens the catalog</text>
+<text x="28" y="98" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Builds Server</text>
+<text x="28" y="114" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">ListenAndServe</text>
+<text x="28" y="130" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Shutdown on SIGINT</text>
+<rect x="370" y="24" width="210" height="132" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="382" y="46" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">http.Server</text>
+<text x="382" y="66" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">stdlib listener</text>
+<text x="382" y="82" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">:8080 or WAVELENGTH_ADDR</text>
+<text x="382" y="98" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Header 5s, body 10s</text>
+<text x="382" y="114" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Idle 60s</text>
+<text x="382" y="130" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Shutdown budget 10s</text>
+<rect x="690" y="16" width="260" height="160" rx="8" fill="#fffdf9" stroke="#2f6f62" stroke-width="1.75"/>
+<rect x="691" y="26" width="3" height="140" rx="1.5" fill="#2f6f62"/>
+<text x="706" y="38" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">Server</text>
+<text x="706" y="58" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Handler and withCORS</text>
+<text x="706" y="74" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Routes under /api/sets</text>
+<text x="706" y="90" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">GET /ws accept</text>
+<text x="706" y="106" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">readLoop and handle</text>
+<text x="706" y="122" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">command() maps JSON to Kind</text>
+<text x="706" y="138" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">session stores room and seat</text>
+<rect x="1064" y="16" width="200" height="168" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="1076" y="38" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">wsClient</text>
+<text x="1076" y="58" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Implements room.Conn</text>
+<text x="1076" y="74" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">readLoop on the request</text>
+<text x="1076" y="90" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">writeLoop, 5s deadline</text>
+<text x="1076" y="106" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Send buffer of 8</text>
+<text x="1076" y="122" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Full buffer drops a frame</text>
+<text x="1076" y="138" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">close is idempotent</text>
+<rect x="16" y="290" width="240" height="176" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="28" y="312" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">Catalog</text>
+<text x="28" y="332" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Mutex around []Set</text>
+<text x="28" y="348" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">List, Get, CopyQuestions</text>
+<text x="28" y="364" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Create, Update, Duplicate</text>
+<text x="28" y="380" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Delete</text>
+<text x="28" y="396" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Deep copy on every read</text>
+<text x="28" y="412" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Save failure rolls memory back</text>
+<rect x="400" y="320" width="200" height="116" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="412" y="342" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">question-sets.json</text>
+<text x="412" y="362" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">saveLocked</text>
+<text x="412" y="378" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Temp file, then os.Rename</text>
+<text x="412" y="394" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Live rooms never read it</text>
+<rect x="695" y="270" width="250" height="160" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="707" y="292" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">Hub</text>
+<text x="707" y="312" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Map of code to *Room</text>
+<text x="707" y="328" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Mutex covers the map only</text>
+<text x="707" y="344" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">CreateRoom, JoinRoom, Dispatch</text>
+<text x="707" y="360" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Copies the question set</text>
+<text x="707" y="376" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Lock held for the admin join</text>
+<rect x="680" y="510" width="280" height="188" rx="8" fill="#fffdf9" stroke="#2f6f62" stroke-width="1.75"/>
+<rect x="681" y="520" width="3" height="168" rx="1.5" fill="#2f6f62"/>
+<text x="696" y="532" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">Room actor</text>
+<text x="696" y="552" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">One goroutine: loop</text>
+<text x="696" y="568" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Submit is request-reply</text>
+<text x="696" y="584" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">apply* writes phase and seats</text>
+<text x="696" y="600" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">scoreRound, then viewFor</text>
+<text x="696" y="616" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">broadcasts one frame per seat</text>
+<text x="696" y="632" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">clueGen and timerGen</text>
+<text x="696" y="648" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Close is sync.Once</text>
+<rect x="1064" y="530" width="200" height="150" rx="8" fill="#fffdf9" stroke="#e3dcd0" stroke-width="1"/>
+<text x="1076" y="552" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#1c1915">score.Score</text>
+<text x="1076" y="572" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Pure function, no state</text>
+<text x="1076" y="588" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Distance on 0 to 1</text>
+<text x="1076" y="604" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Bands 0.04, 0.10, 0.18</text>
+<text x="1076" y="620" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Points 4, 3, 2, 0</text>
+<text x="1076" y="636" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#5e584e">Distance does not wrap</text>
+</svg>

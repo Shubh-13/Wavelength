@@ -51,3 +51,9 @@ Screens, in the browser, with both processes running:
 6. The reveal shows the clue, the wedges, every needle, and that round's points. The leaderboard updates.
 7. The host can start the next round. After the last round, the match is over, and only the host can return to the lobby.
 8. The host can also end the game early after confirming. Any unfinished round is discarded, while scores from completed rounds remain on the leaderboard.
+
+## Architecture
+
+How the Go server is put together, including the room actor and the call graph: [docs/backend-architecture.md](docs/backend-architecture.md).
+
+Update that file in the same change when you add a command, a phase, or a rule about what a player's view is allowed to contain. Redraw the pictures with `node docs/diagrams/build.mjs`. The root README stays the runbook. Design notes live under `docs/` so a later client or deploy note can sit beside this one.

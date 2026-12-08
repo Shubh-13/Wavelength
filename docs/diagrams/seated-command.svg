@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="482" viewBox="0 0 880 482">
+<rect width="880" height="482" fill="#f6f3ec"/>
+<defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#6f675c"/>
+      </marker>
+    </defs>
+<rect x="26" y="18" width="168" height="44" rx="8" fill="#fffdf9" stroke="#e3dcd0"/>
+<text x="110" y="45" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#1c1915">Browser</text>
+<line x1="110" y1="62" x2="110" y2="466" stroke="#d5cec3" stroke-dasharray="3 4"/>
+<rect x="246" y="18" width="168" height="44" rx="8" fill="#fffdf9" stroke="#e3dcd0"/>
+<text x="330" y="45" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#1c1915">readLoop</text>
+<line x1="330" y1="62" x2="330" y2="466" stroke="#d5cec3" stroke-dasharray="3 4"/>
+<rect x="466" y="18" width="168" height="44" rx="8" fill="#fffdf9" stroke="#e3dcd0"/>
+<text x="550" y="45" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#1c1915">Room loop</text>
+<line x1="550" y1="62" x2="550" y2="466" stroke="#d5cec3" stroke-dasharray="3 4"/>
+<rect x="686" y="18" width="168" height="44" rx="8" fill="#fffdf9" stroke="#e3dcd0"/>
+<text x="770" y="45" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#1c1915">writeLoop</text>
+<line x1="770" y1="62" x2="770" y2="466" stroke="#d5cec3" stroke-dasharray="3 4"/>
+<path d="M 110 96 L 324 96" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="140.4" y="78" width="159.2" height="16" fill="#f6f3ec"/>
+<text x="220" y="90" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">set_needle with an angle</text>
+<path d="M 330 134 L 366 134 L 366 154 L 336 154" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="372" y="136" width="165.5" height="16" fill="#f6f3ec"/>
+<text x="374" y="148" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">map JSON to KindSetNeedle</text>
+<path d="M 330 192 L 544 192" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="344.65" y="174" width="190.7" height="16" fill="#f6f3ec"/>
+<text x="440" y="186" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Submit and wait for the reply</text>
+<path d="M 550 230 L 586 230 L 586 250 L 556 250" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="592" y="232" width="222.2" height="16" fill="#f6f3ec"/>
+<text x="594" y="244" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">applySetNeedle and clamp the angle</text>
+<path d="M 550 278 L 586 278 L 586 298 L 556 298" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="592" y="280" width="121.39999999999999" height="16" fill="#f6f3ec"/>
+<text x="594" y="292" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">viewFor every seat</text>
+<path d="M 550 336 L 764 336" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="593" y="318" width="134" height="16" fill="#f6f3ec"/>
+<text x="660" y="330" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Conn.Send StateFrame</text>
+<path d="M 770 384 L 116 384" fill="none" stroke="#6f675c" stroke-width="1.5"  marker-end="url(#arrow)"/>
+<rect x="350.95" y="366" width="178.1" height="16" fill="#f6f3ec"/>
+<text x="440" y="378" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">websocket text, 5s deadline</text>
+<path d="M 550 432 L 336 432" fill="none" stroke="#6f675c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<rect x="373" y="414" width="134" height="16" fill="#f6f3ec"/>
+<text x="440" y="426" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="12" fill="#3f3a34">Result with no error</text>
+</svg>
